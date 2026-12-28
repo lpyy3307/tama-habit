@@ -96,7 +96,8 @@ hatches in %d days|再%d天孵化|ふか：あと%d日|再%d天孵化
 %d days till I grow|再%d天长大|あと%d日で成長|再%d天長大
 # -- calendar and jar
 Checking the date...|正在核对日期…|日にちを確認中…|正在核對日期…
-again to remove|再按一次取消|もう一回で消す|再按一次取消
+Hold: take it away|长按：取消打勾|長押し：消す|長按：取消打勾
+OK: keep it|OK：保留|OK：のこす|OK：保留
 take tick away|取消打勾|チェックを消す|取消打勾
 add a tick|补一个勾|チェックする|補一個勾
 Not here yet!|还没到这天！|まだ先の日だよ！|還沒到這天！

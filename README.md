@@ -36,7 +36,7 @@ buttons, 240 x 320 screen).
 | --- | --- | --- | --- |
 | Home | Next room (hold: collection) / Calendar | Play | Menu |
 | Pick an egg | Other eggs | Choose it | |
-| Calendar | A day; hold for a month; DOWN from today: marble jar | Ticks today. Also adds a tick up to six days back; twice on a tick removes it | Back |
+| Calendar | A day; hold for a month; DOWN from today: marble jar | Ticks today. Also adds a tick up to six days back; on a tick it asks: hold UP to take it away, OK to keep it | Back |
 | Collection | Move; hold for the next page | Open a monster; put clothes on or off | Back |
 
 ## Install

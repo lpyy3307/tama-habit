@@ -139,6 +139,7 @@ const bd_word_t bd_words[] = {
     { "Hold: 6 hours", { "长按：6小时", "長按：6小時", "長押し：6時間" } },
     { "Hold: a month", { "长按：一个月", "長按：一個月", "長押し：1か月" } },
     { "Hold: change month", { "长按：换月份", "長按：換月份", "長押し：月をかえる" } },
+    { "Hold: take it away", { "长按：取消打勾", "長按：取消打勾", "長押し：消す" } },
     { "Home Wi-Fi", { "家里的 Wi-Fi", "家裏的 Wi-Fi", "家の Wi-Fi" } },
     { "Homework", { "作业", "功課", "宿題" } },
     { "Homework done!", { "作业写完了！", "功課寫完了！", "宿題おわり！" } },
@@ -272,6 +273,7 @@ const bd_word_t bd_words[] = {
     { "OK to choose", { "OK：确定", "OK：確定", "OK：決定" } },
     { "OK to open", { "OK：打开", "OK：打開", "OK：ひらく" } },
     { "OK: back", { "OK：返回", "OK：返回", "OK：戻る" } },
+    { "OK: keep it", { "OK：保留", "OK：保留", "OK：のこす" } },
     { "OK: look closer", { "OK：仔细看看", "OK：仔細看看", "OK：よく見る" } },
     { "OK: put it on", { "OK：戴上", "OK：戴上", "OK：つける" } },
     { "OK: stop", { "OK：停止", "OK：停止", "OK：やめる" } },
@@ -561,7 +563,6 @@ const bd_word_t bd_words[] = {
     { "Ziggy", { "奇奇", "奇奇", "ジギー" } },
     { "Zzz... dreaming...", { "呼呼……做梦呢……", "呼呼……做夢呢……", "グーグー…ゆめの中…" } },
     { "add a tick", { "补一个勾", "補一個勾", "チェックする" } },
-    { "again to remove", { "再按一次取消", "再按一次取消", "もう一回で消す" } },
     { "at 192.168.4.1", { "网址 192.168.4.1", "網址 192.168.4.1", "192.168.4.1 で" } },
     { "choose", { "选择", "選擇", "えらぶ" } },
     { "for collection", { "看图鉴", "看圖鑑", "でずかん" } },
@@ -575,4 +576,4 @@ const bd_word_t bd_words[] = {
     { "take tick away", { "取消打勾", "取消打勾", "チェックを消す" } },
     { "to pick this egg!", { "就能选这颗蛋！", "就能選這顆蛋！", "でえらべるよ！" } },
 };
-const int bd_word_count = 572;
+const int bd_word_count = 573;

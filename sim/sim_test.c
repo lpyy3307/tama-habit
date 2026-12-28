@@ -245,8 +245,18 @@ static void walkthrough(void) {
     click(BD_KEY_DOWN); click(BD_KEY_OK);               // one press too many takes nothing away
     CHECK(sim_screen() == BD_SCR_CALENDAR && sim_total() == 1);
     shot("07b-sure");
-    click(BD_KEY_UP); click(BD_KEY_DOWN); click(BD_KEY_OK);
-    CHECK(sim_screen() == BD_SCR_CALENDAR && sim_total() == 1);   // moving away forgets the first
+    for (int i = 0; i < 3; i++) click(BD_KEY_UP);       // too short: still asking about today
+    CHECK(sim_screen() == BD_SCR_CALENDAR && sim_total() == 1);
+    for (int i = 0; i < 6; i++) click(BD_KEY_OK);       // OK only asks and keeps, however often
+    CHECK(sim_screen() == BD_SCR_CALENDAR && sim_total() == 1);
+    hold(BD_KEY_UP);                                    // asking again: now it goes
+    CHECK(sim_screen() == BD_SCR_CALENDAR && sim_total() == 0);
+    bd_set_read((bd_save_t *)sim_nvs(), bd_day_of((int64_t)sim_now()), true);
+    sim_boot(0);
+    click(BD_KEY_DOWN); click(BD_KEY_OK); click(BD_KEY_OK);
+    hold(BD_KEY_UP);                                    // kept, so holding UP is the month before
+    CHECK(sim_screen() == BD_SCR_CALENDAR && sim_total() == 1);
+    hold(BD_KEY_DOWN);
     hold(BD_KEY_OK);
     click(BD_KEY_OK);
     CHECK(sim_screen() == BD_SCR_HOME && sim_total() == 1 && bd_ui_playing());
@@ -305,7 +315,7 @@ static void walkthrough(void) {
     click(BD_KEY_DOWN);
     CHECK(sim_screen() == BD_SCR_CALENDAR);
     shot("16-calendar");
-    click(BD_KEY_UP); click(BD_KEY_OK); click(BD_KEY_OK);
+    click(BD_KEY_UP); click(BD_KEY_OK); hold(BD_KEY_UP);
     CHECK(sim_total() == 2);
     shot("16c-add");
     click(BD_KEY_OK);
@@ -543,7 +553,7 @@ static void collection(void) {
 
     // A tick taken away and set again does not bring a second present.
     click(BD_KEY_DOWN); click(BD_KEY_UP);
-    click(BD_KEY_OK); click(BD_KEY_OK);
+    click(BD_KEY_OK); hold(BD_KEY_UP);
     CHECK(sim_total() == 5);
     click(BD_KEY_OK);
     CHECK(sim_screen() == BD_SCR_CALENDAR && bd_gifts(nvs) == 1 && sim_total() == 6);
@@ -636,7 +646,7 @@ static void long_run(void) {
     click(BD_KEY_OK);
     CHECK(sim_screen() == BD_SCR_STAMP && sim_total() == 4);
     sim_boot(0);
-    click(BD_KEY_DOWN); click(BD_KEY_OK); click(BD_KEY_OK);
+    click(BD_KEY_DOWN); click(BD_KEY_OK); hold(BD_KEY_UP);
     CHECK(sim_screen() == BD_SCR_CALENDAR && sim_total() == 3);
     bd_plat_set_now(before, true);
     sim_run(1200);

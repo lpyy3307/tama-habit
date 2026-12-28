@@ -136,7 +136,7 @@ static uint32_t s_battery_color;
 static bool     s_warned;              // the storage warning is on the home screen
 static int32_t  s_cursor_day;          // calendar selection
 static bool     s_checking;            // the calendar waits for the internet to say which day it is
-static bool     s_sure;                // OK was pressed once on a tick: the next one takes it away
+static bool     s_asking;              // OK was pressed on a tick: holding UP takes it away, OK keeps it
 static int64_t  s_clock;               // value being edited on the date screen
 static bool     s_clock_hour;          // editing the hour instead of the day
 static int      s_pick;                // name, cell of the collection, egg or settings row
@@ -956,20 +956,23 @@ static void calendar_footer(void) {
     s_checking = checking_date();
     if (s_checking) {
         text(w.a, "Checking the date...", SMALL, CORAL);
+    } else if (s_asking) {
+        image(w.a, &bd_img_up, 0, 0);
+        text(w.a, "Hold: take it away", SMALL, CORAL);
     } else if (can_toggle(s_cursor_day)) {
         const bool ticked = bd_is_read(&s_save, s_cursor_day);
         lv_obj_t *key = box(w.a, 0, 0, 15, 9, INK, 1);
         lv_obj_align(text(key, "OK", LATIN, 0xFFFFFF), LV_ALIGN_TOP_LEFT, 3, 1);
-        text(w.a, s_sure ? "again to remove" : ticked ? "take tick away"
-                  : s_cursor_day == s_today ? HABIT->done : "add a tick",
-             SMALL, s_sure ? CORAL : INK);
+        text(w.a, ticked ? "take tick away" : s_cursor_day == s_today ? HABIT->done : "add a tick", SMALL, INK);
     } else {
         text(w.a, s_cursor_day > today() ? "Not here yet!" : "Hold: change month",
              SMALL, MUTED);
     }
     lv_obj_align(w.a, LV_ALIGN_TOP_MID, 0, AT(138, 133));
     w.c = row(s_scr, 3);
-    if (s_cursor_day >= calendar_end()) {
+    if (s_asking) {
+        text(w.c, "OK: keep it", SMALL, INK);
+    } else if (s_cursor_day >= calendar_end()) {
         image(w.c, &bd_img_down, 0, 0);
         text(w.c, "Jar  ", SMALL, CORAL);
         text(w.c, "Hold OK: back", SMALL, MUTED);
@@ -983,7 +986,7 @@ static void show_calendar(int32_t day) {
     s_cursor_day = day;
     s_today = today();
     s_doubtful = doubtful();
-    s_sure = false;
+    s_asking = false;
     screen_begin(BD_SCR_CALENDAR, PAPER);
     month_grid(day, 0);
     cursor_place();
@@ -1000,7 +1003,7 @@ static void calendar_move(int32_t day) {
         return;
     }
     s_cursor_day = day;
-    s_sure = false;
+    s_asking = false;
     cursor_place();
     calendar_footer();
 }
@@ -1020,24 +1023,32 @@ static bool calendar_sync(void) {
 static void calendar_toggle(void) {
     if (calendar_sync() || s_checking || !can_toggle(s_cursor_day)) return;
     const bool add = !bd_is_read(&s_save, s_cursor_day);
-    if (!add && !s_sure) {                                    // pressing OK once more is easily done
-        s_sure = true;
+    if (!add) {                                               // pressing OK is easily done: another key must confirm
+        s_asking = !s_asking;
         sfx(BD_SFX_TICK);
         calendar_footer();
         return;
     }
-    if (!bd_set_read(&s_save, s_cursor_day, add)) return;
+    if (!bd_set_read(&s_save, s_cursor_day, true)) return;
     store();                                                  // before any animation: power may go
-    if (add && s_cursor_day == s_today) {
+    if (s_cursor_day == s_today) {
         show_stamp();                                         // today is celebrated
         return;
     }
-    sfx(add ? BD_SFX_STAMP : BD_SFX_TICK);
-    if (add && (level_now() > s_save.best_level || bd_needs_egg(&s_save, today()) ||
-                bd_gift_due(&s_save))) {
+    sfx(BD_SFX_STAMP);
+    if (level_now() > s_save.best_level || bd_needs_egg(&s_save, today()) || bd_gift_due(&s_save)) {
         resume();
         return;
     }
+    show_calendar(s_cursor_day);
+}
+
+// UP was held while the calendar asked.
+static void calendar_take_away(void) {
+    if (calendar_sync() || s_checking || !can_toggle(s_cursor_day)) return;
+    if (!bd_set_read(&s_save, s_cursor_day, false)) return;
+    store();
+    sfx(BD_SFX_TICK);
     show_calendar(s_cursor_day);
 }
 
@@ -1845,8 +1856,11 @@ void bd_ui_key(bd_key_t key, bd_key_ev_t event) {
         if (ok && s_tick > 8) show_home();
         break;
     case BD_SCR_CALENDAR:
-        // UP walks back towards older days, matching the direction of the grid.
-        if (move && key == BD_KEY_DOWN && s_cursor_day >= calendar_end()) {
+        // UP walks back towards older days, matching the direction of the grid. While the calendar asks,
+        // a short UP does nothing, so that letting go too early neither moves nor removes.
+        if (s_asking && key == BD_KEY_UP) {
+            if (jump) calendar_take_away();
+        } else if (move && key == BD_KEY_DOWN && s_cursor_day >= calendar_end()) {
             sfx(BD_SFX_TICK);
             show_jar(false);
         } else if (move) calendar_move(s_cursor_day - dir);
