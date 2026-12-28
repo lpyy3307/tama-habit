@@ -122,7 +122,66 @@ The jar is full!|罐子满啦！|ビンがいっぱい！|罐子滿啦！
 Jar %d is full!|第%d罐满啦！|%dこ目がいっぱい！|第%d罐滿啦！
 %d more to fill jar %d|再%d颗装满第%d罐|あと%dこで%dこ目|再%d顆裝滿第%d罐
 %d more to fill the jar|再%d颗就装满|あと%dこでいっぱい|再%d顆就裝滿
-  OK: home|  OK：主页|  OK：家へ|  OK：主頁
+# -- arcade
+Arcade|游戏厅|ゲーム|遊戲廳
+for the arcade|玩游戏|ゲーム|玩遊戲
+%d coin|%d枚硬币|コイン%dまい|%d枚硬幣
+%d coins|%d枚硬币|コイン%dまい|%d枚硬幣
+%d coin for you!|送你%d枚硬币！|コイン%dまい！|送你%d枚硬幣！
+%d coins for you!|送你%d枚硬币！|コイン%dまい！|送你%d枚硬幣！
+One coin, one game.|一枚硬币玩一次|1まいで1回あそべる|一枚硬幣玩一次
+To the arcade!|去游戏厅！|ゲームへ！|去遊戲廳！
+Not now|下次再玩|またこんど|下次再玩
+OK: go on playing|OK：接着玩|OK：つづける|OK：接着玩
+OK: play for 1 coin|OK：花1枚硬币|OK：コイン1まい|OK：花1枚硬幣
+More coins tomorrow!|明天再赚硬币！|またあしたね！|明天再賺硬幣！
+Tick today for coins!|今天打勾赚硬币|チェックでコイン！|今天打勾賺硬幣
+Hold OK: home|长按OK回主页|長押し：家へ|長按OK回主頁
+Play: 1 coin|玩！1枚硬币|コイン1まい|玩！1枚硬幣
+Hold OK: other games|长按OK换游戏|長押し：もどる|長按OK換遊戲
+Hold OK: stop|长按OK停|長押し：止める|長按OK停
+Time's up!|时间到！|時間だよ！|時間到！
+Your best ever!|新纪录！|しんきろく！|新紀錄！
+Your best: %d|最高纪录：%d|さいこう：%d|最高紀錄：%d
+%d coin left|还剩%d枚硬币|のこり%dまい|還剩%d枚硬幣
+%d coins left|还剩%d枚硬币|のこり%dまい|還剩%d枚硬幣
+Again: 1 coin|再来！1枚硬币|もう1回！|再來！1枚硬幣
+Other games|别的游戏|ほかのゲーム|別的遊戲
+That was the last coin.|硬币用完了|コインがなくなった|硬幣用完了
+Back home|回主页|家にもどる|回主頁
+Snack Catch|接零食|おやつキャッチ|接零食
+Run left and right.|左右跑一跑|左右に走ろう|左右跑一跑
+Catch all the snacks!|接住零食！|おやつをとろう！|接住零食！
+run|跑|走る|跑
+Book Tower|叠书塔|本のタワー|疊書塔
+OK drops a book.|按OK放下一本书|OKで本をおとす|按OK放下一本書
+How high can you go?|能叠多高呢？|どこまで高く？|能疊多高呢？
+OK: drop|OK：放|OK：おとす|OK：放
+Puddle Hop|跳水坑|水たまりジャンプ|跳水坑
+Press OK to hop.|按OK跳一跳|OKでジャンプ|按OK跳一跳
+Stay dry, get stars!|别弄湿，摘星星！|ぬれずに星をとろう|別弄濕，摘星星！
+OK: hop|OK：跳|OK：ジャンプ|OK：跳
+Marble Cups|猜杯子|コップとビー玉|猜杯子
+The cups move around.|杯子换来换去|コップがうごくよ|杯子換來換去
+Where is the marble?|弹珠在哪里？|ビー玉はどこ？|彈珠在哪裏？
+Monster Band|怪兽乐队|モンスターバンド|怪獸樂隊
+Listen to the drums.|先听鼓声|たいこを聞こう|先聽鼓聲
+Then play it back!|再照着敲！|同じにたたこう！|再照着敲！
+Missing Letter|找字母|英語の文字さがし|找字母
+One letter ran away.|英文字母不见了|文字が1つないよ|英文字母不見了
+Which one fits?|是哪一个？|どれかな？|是哪一個？
+Perfect!|完美！|かんぺき！|完美！
+Whoops! New tower.|倒啦！重新叠|もう一度！|倒啦！重新疊
+Splash!|哗啦！|バシャッ！|嘩啦！
+Look, a marble!|看，弹珠！|ビー玉だよ！|看，彈珠！
+Watch closely...|看仔细哦……|よく見てね…|看仔細哦……
+Where is it?|在哪里？|どーこだ？|在哪裏？
+You found it!|找到啦！|みつけた！|找到啦！
+It was here!|在这里呀！|ここだよ！|在這裏呀！
+Listen...|听……|聞いてね…|聽……
+Your turn!|轮到你了！|きみの番！|輪到你了！
+Encore!|再来一首！|アンコール！|再來一首！
+Oops! A new tune.|哎呀！换一首|あれれ？次の曲|哎呀！換一首
 # -- growth, presents, reward
 The egg is moving!|蛋在动！|たまごが動いた！|蛋在動！
 Something happens...|要发生什么了…|何かがおきる…|要發生什麼了…

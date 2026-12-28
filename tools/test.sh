@@ -18,6 +18,7 @@ b=components/bsp
 python3 tools/lang/words.py --check
 t test_bd_core -Imain main/bd_core.c main/bd_backup.c main/bd_own.c main/bd_lang.c main/assets/bd_words.c
 t test_bd_pet -Imain main/bd_pet.c
+t test_bd_games -Imain main/bd_games.c main/bd_core.c
 t test_bd_pixels -Imain main/bd_pixels.c
 t test_bd_portal -Imain main/bd_portal.c main/bd_core.c
 t test_key_guard -Imain

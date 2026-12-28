@@ -40,3 +40,8 @@ int       sim_take_sfx(void);
 int16_t  *sim_pcm(void);
 int       sim_render_sfx(int sfx);
 uint32_t *sim_rgba(void);
+uint8_t  *sim_arcade(void);            // stored coins and best scores; all 0 = none
+int       sim_arcade_size(void);
+int       sim_arcade_saves(void);
+int       sim_coins(void);
+int       sim_bot(void);

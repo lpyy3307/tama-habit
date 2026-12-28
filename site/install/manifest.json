@@ -1,6 +1,6 @@
 {
   "name": "Tama Habit",
-  "version": "5.3",
+  "version": "6.0",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 0,
   "builds": [

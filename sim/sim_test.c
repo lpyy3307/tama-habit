@@ -1,7 +1,8 @@
 // sim/sim_test.c - plays the whole app through its three keys and checks every screen change.
-// Usage: sim_test story|home|collection|habits|names|keys [directory for PPM screenshots, or -] [en|hans|hant|ja]
+// Usage: sim_test story|home|collection|habits|names|arcade|keys [directory for PPM screenshots, or -] [en|hans|hant|ja]
 #include "sim.h"
 #include "bd_backup.h"
+#include "bd_games.h"
 #include "bd_habit.h"
 #include "bd_lang.h"
 #include "bd_pixels.h"
@@ -89,7 +90,14 @@ static void shot(const char *name) {
 }
 
 // The BSP sends PRESS, then CLICK for a short press or LONG for a held key.
-static void click(bd_key_t k) { sim_key(k, BD_EV_PRESS); sim_run(150); sim_key(k, BD_EV_CLICK); sim_run(150); check_layout(); }
+static bool s_want_coins;              // else the coins after a tick are left for later
+static void click(bd_key_t k) {
+    const int from = sim_screen();
+    sim_key(k, BD_EV_PRESS); sim_run(150); sim_key(k, BD_EV_CLICK); sim_run(150); check_layout();
+    if (s_want_coins || from != BD_SCR_REWARD || sim_screen() != BD_SCR_COINS) return;
+    sim_run(500);
+    sim_key(BD_KEY_DOWN, BD_EV_PRESS); sim_run(150); sim_key(BD_KEY_DOWN, BD_EV_CLICK); sim_run(150); check_layout();
+}
 static void hold(bd_key_t k)  { sim_key(k, BD_EV_PRESS); sim_run(500); sim_key(k, BD_EV_LONG); sim_run(150); check_layout(); }
 
 static bool until(bd_screen_t id, int ms) {
@@ -329,6 +337,8 @@ static void walkthrough(void) {
     CHECK(sim_screen() == BD_SCR_JAR && sim_total() == 3);
     shot("16b-jar");
     click(BD_KEY_DOWN);
+    CHECK(sim_screen() == BD_SCR_ARCADE);               // the last page
+    click(BD_KEY_UP);
     CHECK(sim_screen() == BD_SCR_JAR);
     click(BD_KEY_UP);
     CHECK(sim_screen() == BD_SCR_GARDEN);
@@ -832,6 +842,154 @@ static void at_home(void) {
     sim_boot(0);
 }
 
+// Plays the open game with its own bot for so many milliseconds; false once it is over.
+static bool bot_plays(int ms) {
+    for (; ms > 0; ms -= 50) {
+        const int key = sim_bot();
+        if (key >= 0) { sim_key(key, BD_EV_PRESS); sim_run(100); sim_key(key, BD_EV_CLICK); ms -= 100; }
+        sim_run(50);
+        check_layout();
+        if (sim_screen() != BD_SCR_GAME) return false;
+    }
+    return true;
+}
+
+static void arcade(void) {
+    bd_save_t *nvs = (bd_save_t *)sim_nvs();
+    bd_arcade_t *arc = (bd_arcade_t *)sim_arcade();
+    const int32_t today = bd_day_of((int64_t)sim_now());
+    char name[48];
+
+    // A child who has read for ten days gets the update: ticks stay, the arcade opens with 3 coins.
+    fresh(nvs);
+    CHECK(bd_pick_egg(nvs, 5));
+    nvs->name[0] = 9;
+    nvs->best_level = 2;
+    bd_set_seed(nvs, 77);
+    for (int i = 1; i <= 10; i++) bd_set_read(nvs, today - i, true);
+    while (bd_gift_due(nvs)) bd_open_gift(nvs);
+    CHECK(arc->version == 0);
+    sim_boot(0);
+    CHECK((int)bd_lang() == s_lang);
+    CHECK(sim_screen() == BD_SCR_HOME && sim_total() == 10 && sim_coins() == 3);
+    sim_run(300);
+    shot("80-home");
+
+    // The way in: DOWN four times. The way out: hold OK.
+    s_want_coins = true;
+    click(BD_KEY_DOWN); click(BD_KEY_DOWN); click(BD_KEY_DOWN);
+    CHECK(sim_screen() == BD_SCR_JAR);
+    shot("81-jar");
+    click(BD_KEY_DOWN);
+    CHECK(sim_screen() == BD_SCR_ARCADE);
+    shot("82-arcade");
+    hold(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_HOME);
+    hold(BD_KEY_DOWN);                                  // the short way
+    CHECK(sim_screen() == BD_SCR_ARCADE);
+    hold(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_HOME);
+
+    // Every game: described, played for a minute by its bot, with pictures on the way.
+    for (int g = 0; g < BD_GAME_COUNT; g++) {
+        arc->coins = 3;
+        sim_boot(0);
+        for (int i = 0; i < 4 + g; i++) click(BD_KEY_DOWN);
+        CHECK(sim_screen() == BD_SCR_ARCADE);
+        snprintf(name, sizeof(name), "83-pick-%d", g);
+        shot(name);
+        click(BD_KEY_OK);
+        CHECK(sim_screen() == BD_SCR_GAME && sim_coins() == 3);       // reading what to do is free
+        sim_run(300);
+        snprintf(name, sizeof(name), "84-ready-%d", g);
+        shot(name);
+        click(BD_KEY_OK);
+        CHECK(sim_screen() == BD_SCR_GAME && sim_coins() == 2 && arc->coins == 2);
+        for (int k = 0; k < 24; k++) {
+            CHECK(bot_plays(2000));
+            snprintf(name, sizeof(name), "85-play-%d-%02d", g, k);
+            shot(name);
+        }
+        // Leaving in the middle and coming back is free, and the game is where it was.
+        hold(BD_KEY_OK);
+        CHECK(sim_screen() == BD_SCR_ARCADE);
+        shot("86-waiting");
+        sim_run(30000);
+        click(BD_KEY_OK);
+        CHECK(sim_screen() == BD_SCR_GAME && sim_coins() == 2);
+        CHECK(arc->best[g] == 0);
+        sim_run(14000);
+        CHECK(sim_screen() == BD_SCR_GAME && arc->best[g] >= 5);
+        snprintf(name, sizeof(name), "87-over-%d", g);
+        shot(name);
+        click(BD_KEY_DOWN);
+        CHECK(sim_screen() == BD_SCR_ARCADE);
+        hold(BD_KEY_OK);
+        CHECK(sim_screen() == BD_SCR_HOME);
+    }
+
+    // The coins run out: no more games, and the arcade says why.
+    arc->coins = 1;
+    sim_boot(0);
+    for (int i = 0; i < 4; i++) click(BD_KEY_DOWN);
+    click(BD_KEY_OK); click(BD_KEY_OK);
+    CHECK(sim_coins() == 0);
+    sim_run(62000);
+    CHECK(sim_screen() == BD_SCR_GAME);
+    shot("88-last-coin");
+    click(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_HOME);
+    for (int i = 0; i < 4; i++) click(BD_KEY_DOWN);
+    shot("89-no-coins");
+    click(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_ARCADE && sim_coins() == 0);
+    hold(BD_KEY_OK);
+
+    // Reading brings the next ones, straight from the question to the games.
+    tick_today();
+    CHECK(arc->coins == 3);                             // stored before the celebration
+    for (int i = 0; sim_screen() != BD_SCR_COINS; i++) { CHECK(i < 20); sim_run(1000); click(BD_KEY_OK); }
+    sim_run(600);
+    shot("90-coins");
+    click(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_ARCADE && sim_coins() == 3);
+    hold(BD_KEY_OK);
+
+    // The same day never pays twice, a forgotten day pays once.
+    click(BD_KEY_DOWN); click(BD_KEY_OK); hold(BD_KEY_UP);
+    CHECK(sim_total() == 10 && sim_coins() == 3);
+    click(BD_KEY_OK);
+    CHECK(sim_total() == 11 && sim_coins() == 3);
+    for (int i = 0; sim_screen() != BD_SCR_HOME; i++) { CHECK(i < 20); sim_run(1000); click(BD_KEY_OK); CHECK(sim_screen() != BD_SCR_COINS); }
+    sim_skip_days(2);
+    sim_boot(0);
+    CHECK(sim_screen() == BD_SCR_HOME);
+    click(BD_KEY_DOWN); click(BD_KEY_UP); click(BD_KEY_OK);
+    while (sim_screen() == BD_SCR_GIFT || sim_screen() == BD_SCR_EVOLVE) { sim_run(4000); click(BD_KEY_OK); }
+    CHECK(sim_total() == 12 && sim_coins() == 6);
+    shot("91-caught-up");
+    sim_boot(0);
+
+    // Asleep in the first half of a round: the coin comes back. Later it does not.
+    for (int i = 0; i < 4; i++) click(BD_KEY_DOWN);
+    click(BD_KEY_OK); click(BD_KEY_OK);
+    CHECK(sim_coins() == 5);
+    hold(BD_KEY_OK);
+    sim_checkpoint();
+    CHECK(sim_coins() == 6);
+    sim_boot(0);
+    for (int i = 0; i < 4; i++) click(BD_KEY_DOWN);
+    click(BD_KEY_OK); click(BD_KEY_OK);
+    sim_run(40000);
+    sim_checkpoint();
+    CHECK(sim_coins() == 5 && sim_screen() == BD_SCR_ARCADE);
+
+    // Unreadable coins open a new arcade and leave the ticks alone.
+    memset(arc, 0xEE, sizeof(*arc));
+    sim_boot(0);
+    CHECK(sim_coins() == 3 && sim_total() == 12);
+}
+
 static void random_keys(void) {
     // Fuzz: any key sequence must keep the app alive and the record valid.
     uint32_t seed = 12345;
@@ -842,7 +1000,7 @@ static void random_keys(void) {
         if (r % 5 == 0) sim_run((int)(r % 700));
         if (r % 97 == 0) sim_skip_days(1);
         if (r % 5 == 0) check_layout();
-        CHECK(sim_screen() != BD_SCR_NONE && bd_save_valid(bd_ui_save()));
+        CHECK(sim_screen() != BD_SCR_NONE && bd_save_valid(bd_ui_save()) && bd_arcade_valid((const bd_arcade_t *)sim_arcade()));
     }
 }
 
@@ -1059,13 +1217,17 @@ int main(int argc, char **argv) {
         bd_plat_set_now(start, true);
         sim_boot(0);
         habits();
+    } else if (!strcmp(part, "arcade")) {
+        bd_plat_set_now(start, true);
+        sim_nvs_set_valid(1);
+        arcade();
     } else if (!strcmp(part, "keys")) {
         sim_boot(1);
         first_start();
         click(BD_KEY_OK);
         random_keys();
     } else {
-        fprintf(stderr, "usage: sim_test story|home|collection|habits|names|keys [screenshot directory or -] [en|hans|hant|ja]\n");
+        fprintf(stderr, "usage: sim_test story|home|collection|habits|names|arcade|keys [screenshot directory or -] [en|hans|hant|ja]\n");
         return 2;
     }
     printf("sim_test %s %s: PASS (%d checks)\n", part, LANGS[s_lang], s_checks);

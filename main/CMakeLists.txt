@@ -7,6 +7,8 @@ idf_component_register(
          "bd_own.c"
          "bd_ui.c"
          "bd_pet.c"
+         "bd_games.c"
+         "bd_games.c"
          "bd_pixels.c"
          "bd_portal.c"
          "bd_net.c"

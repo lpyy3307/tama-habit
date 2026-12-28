@@ -20,6 +20,9 @@ typedef enum {
     BD_SFX_DANCE,
     BD_SFX_SPLASH,     // bathroom and bedroom
     BD_SFX_LULLABY,
+    BD_SFX_DRUM1,      // the three drums of the band
+    BD_SFX_DRUM2,
+    BD_SFX_DRUM3,
     BD_SFX_COUNT,
 } bd_sfx_t;
 
@@ -45,6 +48,10 @@ void    bd_plat_wifi_setup(bool on);
 bd_wifi_t   bd_plat_wifi_state(void);
 const char *bd_plat_wifi_key(void);           // password of the device's own network
 #define BD_WIFI_AP "TamaHabit"
+
+struct bd_arcade;
+bool    bd_plat_arcade_load(struct bd_arcade *arcade);         // false: nothing usable stored
+void    bd_plat_arcade_save(const struct bd_arcade *arcade);   // like bd_plat_save()
 void    bd_plat_save(const bd_save_t *save);  // copies the record and stores it soon
 bool    bd_plat_storage_ok(void);              // false once loading or storing has failed
 void    bd_plat_sfx(bd_sfx_t sfx);

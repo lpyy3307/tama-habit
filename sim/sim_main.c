@@ -4,6 +4,7 @@
 // browser simulator and natively for sim/sim_test.c.
 #include "sim.h"
 
+#include "bd_games.h"
 #include "bd_backup.h"
 #include "bd_pixels.h"
 #include "bd_plat.h"
@@ -32,6 +33,8 @@ static bd_save_t s_nvs;                // what the device would keep in flash
 static bd_own_t  s_own, s_news;         // typed names: kept, and arriving with an installation
 static bd_own_t  s_backup_own;
 static bd_save_t s_backup;             // the last backup code that was read
+static bd_arcade_t s_nvs_arcade;       // the same for coins and best scores
+static int       s_arcade_saves;
 static bool      s_nvs_valid, s_storage_ok = true;
 static bool      s_wifi_known;
 static bd_wifi_t s_wifi;
@@ -100,6 +103,19 @@ void bd_plat_save(const bd_save_t *save) {
     s_nvs_valid = true;
     s_save_count++;
 }
+bool bd_plat_arcade_load(bd_arcade_t *arcade) {
+    *arcade = s_nvs_arcade;
+    return bd_arcade_valid(arcade);
+}
+void bd_plat_arcade_save(const bd_arcade_t *arcade) {
+    s_nvs_arcade = *arcade;
+    s_arcade_saves++;
+}
+SIM_API uint8_t *sim_arcade(void) { return (uint8_t *)&s_nvs_arcade; }
+SIM_API int sim_arcade_size(void) { return (int)sizeof(s_nvs_arcade); }
+SIM_API int sim_arcade_saves(void) { return s_arcade_saves; }
+SIM_API int sim_coins(void) { return bd_ui_coins(); }
+SIM_API int sim_bot(void) { return bd_ui_bot(); }
 bool bd_plat_storage_ok(void) { return s_storage_ok; }
 SIM_API void sim_set_storage_ok(int ok) { s_storage_ok = ok; }
 void bd_plat_sfx(bd_sfx_t sfx) { s_sfx = sfx; }

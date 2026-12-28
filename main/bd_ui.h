@@ -28,6 +28,9 @@ typedef enum {
     BD_SCR_THING,      // trying on something from the collection
     BD_SCR_JAR,        // one marble for every tick
     BD_SCR_GARDEN,     // four months at a glance: one plant for every week
+    BD_SCR_COINS,      // coins for a ticked day
+    BD_SCR_ARCADE,     // choose a game
+    BD_SCR_GAME,       // before, during and after a round
     BD_SCR_HABIT,      // a grown-up chooses what a tick stands for
 } bd_screen_t;
 
@@ -43,3 +46,5 @@ bd_screen_t      bd_ui_screen(void);
 bool             bd_ui_playing(void);  // a game with the monster is running
 bd_room_t        bd_ui_room(void);     // the room that home shows
 const bd_save_t *bd_ui_save(void);
+int              bd_ui_coins(void);
+int              bd_ui_bot(void);      // the key a game would like now, or -1: for tests

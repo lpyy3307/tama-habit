@@ -5,7 +5,7 @@ buttons, 240 x 320 screen).
 
 **[Play it, install it, support it](https://lpyy3307.github.io/tama-habit/)**
 
-![Screens of the app: picking an egg, home, calendar, garden, marble jar, collection and rooms](sim/screens.png)
+![Screens of the app: picking an egg, home, calendar, garden, marble jar, collection, arcade and rooms](sim/screens.png)
 
 > Test version: the pixel art version passed its tests in an emulator and has not been tried on a real
 > device yet. Tama Habit is a home-made project. It is not made, checked or supported by
@@ -29,16 +29,20 @@ buttons, 240 x 320 screen).
   and more.
 - **Garden.** Every week is a flower pot, and its plant grows with every tick. All seven days make a golden flower.
 - **Marble jar.** Every tick drops a marble in the colour of the monster it fed.
+- **Arcade.** Every tick brings 3 coins, and one coin plays one of six games for a minute: Snack Catch, Book Tower,
+  Puddle Hop, Marble Cups, Monster Band and Missing Letter. At most 9 coins are saved, so playing always ends.
 - **A missed day never takes anything away.**
 - **One question after each tick** that fits the habit, such as "What do you think will happen next?", to talk over
   with someone at home.
 
 | Screen | UP / DOWN | OK | Hold OK |
 | --- | --- | --- | --- |
-| Home | Next room (hold: collection) / Calendar | Play | Menu |
+| Home | Next room (hold: collection) / Calendar (hold: arcade) | Play | Menu |
 | Pick an egg | Other eggs | Choose it | |
-| Calendar | A day; hold for a month; DOWN from today: garden, then marble jar | Ticks today. Also adds a tick up to six days back; on a tick it asks: hold UP to take it away, OK to keep it | Back |
+| Calendar | A day; hold for a month; DOWN from today: garden, marble jar, arcade | Ticks today. Also adds a tick up to six days back; on a tick it asks: hold UP to take it away, OK to keep it | Back |
 | Garden | Calendar / Marble jar | Choose a week: UP/DOWN move (hold: four weeks), OK opens its days, hold OK when done | Back |
+| Arcade | Choose a game; UP from the first: marble jar | Open it, OK again pays a coin and starts | Home |
+| In a game | Play | Play | Stop: the game waits, going on is free |
 | Collection | Move; hold for the next page | Open a monster; put clothes on or off | Back |
 
 ## Install
@@ -81,6 +85,7 @@ tools/test.sh firmware                         # device file, needs ESP-IDF 5.5.
 tools/make_site.sh                             # puts the website together in docs/
 ```
 
+- `main/bd_games.*` the arcade: coins and games. To add a game, write its functions and one row of `BD_GAMES`
 - `main/bd_core.*` rules, calendar and growth; `main/bd_pet.*` the monster at home, rooms and games
 - `main/bd_habit.*` the sixteen habits and their words
 - `tools/lang/words.txt` every text in the four languages; `tools/lang/words.py` makes `main/assets/bd_words.c` and the

@@ -7,6 +7,7 @@
 //   app_net         only when needed: fetches the time over Wi-Fi (bd_net.c)
 // Button callbacks only enqueue. UI code calls the bd_plat_* functions below while holding the
 // LVGL lock, so those only copy data and notify the worker.
+#include "bd_games.h"
 #include "bd_net.h"
 #include "bd_pixels.h"
 #include "bd_plat.h"
@@ -45,6 +46,7 @@ static const char *TAG = "tama_habit";
 
 #define NVS_NAMESPACE     "book_monsters"    // the first name of the app; a change would lose the ticks
 #define NVS_KEY           "record"
+#define NVS_KEY_ARCADE    "arcade"           // coins and best scores, never mixed with the ticks
 #define NVS_KEY_NAMES     "names"            // typed on the website, see bd_own.h
 #define INPUT_QUEUE_DEPTH 8
 #define DIM_AFTER_MS      45000       // no key: dim, long enough to talk about a question
@@ -62,7 +64,7 @@ typedef struct {
     bsp_btn_ev_t event;
 } input_event_t;
 
-enum { WORK_SAVE = 1 << 0, WORK_SFX = 1 << 1, WORK_STOP = 1 << 2 };
+enum { WORK_SAVE = 1 << 0, WORK_SFX = 1 << 1, WORK_STOP = 1 << 2, WORK_ARCADE = 1 << 3 };
 
 static QueueHandle_t     s_input_queue;
 static TaskHandle_t      s_worker;
@@ -73,6 +75,8 @@ static key_guard_t       s_key_guard;
 // Handed from the UI to the worker under s_lock.
 static portMUX_TYPE  s_lock = portMUX_INITIALIZER_UNLOCKED;
 static bd_save_t     s_pending;
+static bd_arcade_t   s_pending_arcade;
+static bd_arcade_t   s_loaded_arcade; // version 0 = nothing usable
 static volatile int  s_pending_sfx;
 static volatile int  s_soc = -1;
 static volatile bool s_storage_ok = true;
@@ -215,6 +219,44 @@ void bd_plat_save(const bd_save_t *save) {
     if (s_worker) xTaskNotify(s_worker, WORK_SAVE, eSetBits);
 }
 
+// Coins are only for fun: when they cannot be read a new arcade opens, and when they cannot be
+// stored the home screen does not raise the alarm that is meant for the ticks.
+static void arcade_load(void) {
+    nvs_handle_t h;
+    size_t size = sizeof(s_loaded_arcade);
+    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &h) != ESP_OK) return;
+    if (nvs_get_blob(h, NVS_KEY_ARCADE, &s_loaded_arcade, &size) != ESP_OK ||
+        size != sizeof(s_loaded_arcade)) memset(&s_loaded_arcade, 0, sizeof(s_loaded_arcade));
+    nvs_close(h);
+}
+
+static void arcade_write(void) {
+    portENTER_CRITICAL(&s_lock);
+    const bd_arcade_t copy = s_pending_arcade;
+    portEXIT_CRITICAL(&s_lock);
+    if (!s_storage_ok) return;
+    nvs_handle_t h;
+    esp_err_t e = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h);
+    if (e == ESP_OK) {
+        e = nvs_set_blob(h, NVS_KEY_ARCADE, &copy, sizeof(copy));
+        if (e == ESP_OK) e = nvs_commit(h);
+        nvs_close(h);
+    }
+    if (e != ESP_OK) ESP_LOGW(TAG, "Coins could not be stored: %s", esp_err_to_name(e));
+}
+
+bool bd_plat_arcade_load(bd_arcade_t *arcade) {
+    *arcade = s_loaded_arcade;
+    return bd_arcade_valid(arcade);
+}
+
+void bd_plat_arcade_save(const bd_arcade_t *arcade) {
+    portENTER_CRITICAL(&s_lock);
+    s_pending_arcade = *arcade;
+    portEXIT_CRITICAL(&s_lock);
+    if (s_worker) xTaskNotify(s_worker, WORK_ARCADE, eSetBits);
+}
+
 bool bd_plat_storage_ok(void) { return s_storage_ok; }
 int bd_plat_battery(void) { return s_soc; }
 
@@ -283,6 +325,7 @@ static void worker_task(void *arg) {
         // While a tune plays, bsp_audio_write() paces the loop; a new request interrupts it.
         xTaskNotifyWait(0, UINT32_MAX, &work, playing ? 0 : pdMS_TO_TICKS(BATTERY_PERIOD_MS));
         if (work & WORK_SAVE) storage_write();     // first: the ticks matter more than sound
+        if (work & WORK_ARCADE) arcade_write();
         if (work & WORK_STOP) break;
         if ((work & WORK_SFX) && audio) {
             bd_synth_start(&synth, (bd_sfx_t)s_pending_sfx);
@@ -425,6 +468,7 @@ void app_main(void) {
     }
     storage_load(&s_loaded);
     names_load();
+    arcade_load();
     bd_net_init();
 
     bsp_i2c_init();

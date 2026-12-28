@@ -14,7 +14,7 @@ ASSETS = ROOT / 'main/assets'
 FONTS = {'hans': 'zh_hans', 'hant': 'zh_hk', 'ja': 'ja'}        # our name: name in the BDF files
 COLUMN = {'hans': 1, 'ja': 2, 'hant': 3}
 # Text in the C code that is the same in every language, or is not shown.
-SAME = {'OK', 'Name', '%s: %d day', '%s: %d days', 'Wi-Fi: ', 'WIFI:T:WPA;S:', ';P:%s;;', '%d days, %d %.3s %d', 'C', 'bd_save_t layout changed', 'bd_own_t layout changed',
+SAME = {'OK', 'Name', '%s: %d day', '%s: %d days', 'Wi-Fi: ', 'WIFI:T:WPA;S:', ';P:%s;;', '%d days, %d %.3s %d', 'C', 'a', 'c', 'state too large', 'choose STEPS again', 'raise BD_ROUNDS_MAX', 'bd_save_t layout changed', 'bd_own_t layout changed',
         'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'}
 
 
@@ -38,16 +38,17 @@ def words():
 
 def check(rows):
     known, missing = {f[0] for f, _ in rows}, []
-    for name in ('bd_ui.c', 'bd_habit.c', 'bd_core.c'):
+    for name in ('bd_ui.c', 'bd_habit.c', 'bd_core.c', 'bd_games.c'):
         code = (ROOT / 'main' / name).read_text('utf8')
         code = re.sub(r'//[^\n]*|#include[^\n]*', '', code)
+        code = re.sub(r'GAPS\[\] = \{.*?\n\};', '', code, flags=re.S)          # English words to spell
         for text in re.findall(r'"((?:[^"\\]|\\.)*)"', code):
             if text not in known and text not in SAME and re.search('[A-Za-z]', re.sub(r'%[.0-9]*[a-z]', '', text)):
                 missing.append(f'{name}: "{text}"')
     page = (ROOT / 'main/bd_net.c').read_text('utf8')
     missing += [f'bd_net.c: "{t}"' for t in re.findall(r'bd_tr\("((?:[^"\\]|\\.)*)"\)', page) if t not in known]
     assert not missing, 'not in words.txt:\n' + '\n'.join(missing)
-    used = ''.join((ROOT / 'main' / n).read_text('utf8') for n in ('bd_ui.c', 'bd_habit.c', 'bd_core.c', 'bd_net.c'))
+    used = ''.join((ROOT / 'main' / n).read_text('utf8') for n in ('bd_ui.c', 'bd_habit.c', 'bd_core.c', 'bd_games.c', 'bd_net.c'))
     idle = [k for k in known if f'"{k}"' not in used]
     assert not idle, 'no longer used by the app:\n' + '\n'.join(idle)
 

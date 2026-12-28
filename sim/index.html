@@ -81,7 +81,8 @@ kbd { font:600 13px/1 ui-monospace, monospace; padding:3px 6px; border:1px solid
       <tr><th>Up at home</th><td>Walk to the next room. Hold it for the collection of monsters and clothes.</td></tr>
       <tr><th>Down at home</th><td>Calendar</td></tr>
       <tr><th>Picking an egg</th><td>Up and Down show other eggs. Read the riddle, guess who is inside, then press OK.</td></tr>
-      <tr><th>Up / Down in calendar</th><td>Move by a day. Hold to move by a month. Down from today shows the garden, where every week is a plant that grows with its ticks, and then the marble jar: one marble for every tick.</td></tr>
+      <tr><th>Up / Down in calendar</th><td>Move by a day. Hold to move by a month. Down from today shows the garden, where every week is a plant that grows with its ticks, then the marble jar: one marble for every tick, and then the arcade.</td></tr>
+      <tr><th>Arcade</th><td>Every tick brings three coins, and one coin plays one of six games for a minute. Hold Down at home to go straight there. Hold OK to stop a game; it waits for you.</td></tr>
       <tr><th>OK in garden</th><td>Choose a week with Up and Down, hold to move four weeks. OK opens its days, hold OK when you are done.</td></tr>
       <tr><th>Collection</th><td>Up and Down move, hold to turn the page. OK opens a monster, or puts a hat, glasses or a scarf on and off. Three presents arrive for every monster, on surprise days.</td></tr>
       <tr><th>OK in calendar</th><td>Ticks today. Also adds a forgotten tick for the last six days. On a tick, OK asks first: hold Up to take it away, or press OK to keep it.</td></tr>
@@ -118,20 +119,20 @@ kbd { font:600 13px/1 ui-monospace, monospace; padding:3px 6px; border:1px solid
 <script>
 (async () => {
   const $ = (id) => document.getElementById(id), status = $('status');
-  const HOME = 2, CLOCK = 1, EGG = 10, STORE = 'book-monsters-sim-2';
+  const HOME = 2, CLOCK = 1, EGG = 10, COINS = 19, ARCADE = 20, GAME = 21, STORE = 'book-monsters-sim-2';
   let M;
   try { M = await TamaHabit(); } catch (e) { status.textContent = 'The simulator could not start: ' + e.message; return; }
   const local = () => { const d = new Date(); return Math.floor(d.getTime() / 1000) - d.getTimezoneOffset() * 60; };
 
   // Simulated flash: kept in this browser only.
-  const nvsAt = M._sim_nvs(), nvsSize = M._sim_nvs_size();
+  const nvsAt = M._sim_nvs(), nvsSize = M._sim_nvs_size(), arcAt = M._sim_arcade(), arcSize = M._sim_arcade_size();
   let saves = 0;
-  const persist = () => { try { localStorage.setItem(STORE, JSON.stringify({ n: Array.from(M.HEAPU8.slice(nvsAt, nvsAt + nvsSize)), t: M._sim_now(), c: M._sim_confirmed(), w: M._sim_wifi_known(), o: Array.from(M.HEAPU8.slice(M._sim_own(), M._sim_own() + M._sim_own_size())) })); } catch {} };
+  const persist = () => { try { localStorage.setItem(STORE, JSON.stringify({ n: Array.from(M.HEAPU8.slice(nvsAt, nvsAt + nvsSize)), t: M._sim_now(), c: M._sim_confirmed(), w: M._sim_wifi_known(), a: Array.from(M.HEAPU8.slice(arcAt, arcAt + arcSize)), o: Array.from(M.HEAPU8.slice(M._sim_own(), M._sim_own() + M._sim_own_size())) })); } catch {} };
   M._sim_init(local());
   let off = 1;
   try {
     const s = JSON.parse(localStorage.getItem(STORE) || 'null');
-    if (s && s.n.length === nvsSize) { M.HEAPU8.set(s.n, nvsAt); M._sim_nvs_set_valid(1); M._sim_set_wifi(0, s.w ? 1 : 0); if (s.o?.length === M._sim_own_size()) M.HEAPU8.set(s.o, M._sim_own()); if (s.t >= 0) { M._sim_restore_clock(s.t, s.c); off = 0; } }
+    if (s && s.n.length === nvsSize) { M.HEAPU8.set(s.n, nvsAt); M._sim_nvs_set_valid(1); if (s.a?.length === arcSize) M.HEAPU8.set(s.a, arcAt); M._sim_set_wifi(0, s.w ? 1 : 0); if (s.o?.length === M._sim_own_size()) M.HEAPU8.set(s.o, M._sim_own()); if (s.t >= 0) { M._sim_restore_clock(s.t, s.c); off = 0; } }
   } catch {}
   M._sim_boot(off);
 
@@ -157,7 +158,7 @@ kbd { font:600 13px/1 ui-monospace, monospace; padding:3px 6px; border:1px solid
     const ms = Math.min(100, now - last);
     if (ms >= 5) { M._sim_run(Math.floor(ms / 5) * 5); last = now - ms % 5; }
     const id = M._sim_take_sfx(); if (id && !quiet) sound(id);
-    if (M._sim_save_count() !== saves) { saves = M._sim_save_count(); persist(); }
+    const stored = M._sim_save_count() + M._sim_arcade_saves(); if (stored !== saves) { saves = stored; persist(); }
     paint(); requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
@@ -190,9 +191,9 @@ kbd { font:600 13px/1 ui-monospace, monospace; padding:3px 6px; border:1px solid
 
   // Time machine: drives the same keys a child would press.
   const click = (k) => { M._sim_key(k, 0); M._sim_run(60); M._sim_key(k, 1); M._sim_run(60); };
-  const goHome = (stopAtEgg) => { for (let i = 0; i < 40 && M._sim_screen() !== HOME; i++) { if (stopAtEgg && M._sim_screen() === EGG) return; if (M._sim_screen() === CLOCK) { click(2); continue; } M._sim_key(2, 2); M._sim_run(500); if (M._sim_screen() !== HOME) click(2); } };
+  const goHome = (stopAtEgg) => { for (let i = 0; i < 40 && M._sim_screen() !== HOME; i++) { if (stopAtEgg && M._sim_screen() === EGG) return; if (M._sim_screen() === CLOCK) { click(2); continue; } M._sim_key(2, 2); M._sim_run(500); if (![HOME, COINS, ARCADE, GAME].includes(M._sim_screen())) click(2); } };
   const wake = () => { M._sim_checkpoint(); M._sim_boot(0); goHome(true); };
-  const readToday = () => { const t = M._sim_total(); click(1); click(2); if (M._sim_total() > t) { M._sim_run(2500); for (let i = 0; i < 30 && M._sim_screen() !== HOME; i++) { M._sim_run(800); click(2); } } };
+  const readToday = () => { const t = M._sim_total(); click(1); click(2); if (M._sim_total() > t) { M._sim_run(2500); for (let i = 0; i < 30 && M._sim_screen() !== HOME; i++) { M._sim_run(800); click(M._sim_screen() === COINS ? 1 : 2); } } };
   const say = (text) => { persist(); const n = M._sim_total(); status.textContent = `${text} ${n} ${n === 1 ? 'day' : 'days'} so far.`; };
   const act = (id, fn) => $(id).addEventListener('click', () => { quiet = true; fn(); M._sim_take_sfx(); quiet = false; });
   act('day', () => { goHome(); M._sim_skip_days(1); wake(); say('A new day.'); });
@@ -206,7 +207,7 @@ kbd { font:600 13px/1 ui-monospace, monospace; padding:3px 6px; border:1px solid
   let armed = 0;
   $('reset').addEventListener('click', () => {
     if (Date.now() - armed > 4000) { armed = Date.now(); status.textContent = 'This erases the simulated ticks. Press "Start over" again to confirm.'; return; }
-    armed = 0; M._sim_nvs_set_valid(0); M.HEAPU8.fill(0, M._sim_own(), M._sim_own() + M._sim_own_size()); M._sim_set_wifi(0, 0); M._sim_boot(1); try { localStorage.removeItem(STORE); } catch {} status.textContent = 'A new egg.';
+    armed = 0; M._sim_nvs_set_valid(0); M.HEAPU8.fill(0, arcAt, arcAt + arcSize); M.HEAPU8.fill(0, M._sim_own(), M._sim_own() + M._sim_own_size()); M._sim_set_wifi(0, 0); M._sim_boot(1); try { localStorage.removeItem(STORE); } catch {} status.textContent = 'A new egg.';
   });
   addEventListener('pagehide', persist);
 

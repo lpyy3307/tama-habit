@@ -8,6 +8,7 @@
 //
 // Keys: UP/DOWN act on PRESS for an immediate response, with LONG as a bigger jump. OK acts on
 // CLICK so that LONG (back / settings) never also triggers the short action.
+#include "bd_games.h"
 #include "bd_ui.h"
 #include "bd_backup.h"
 #include "bd_habit.h"
@@ -117,7 +118,16 @@ static struct {
     lv_obj_t *confetti[CONFETTI];
     lv_obj_t *room, *next_room;        // the wall behind the monster; the second while they move
     lv_obj_t *door[BD_ROOM_COUNT];     // the little signs in the top bar
+    lv_obj_t *field, *it[BD_ITS];      // a game: its place, and the things in it
 } w;
+
+static bd_arcade_t s_arcade;           // coins and best scores
+static int      s_new_coins;           // earned, not yet handed over
+static int      s_game;                // chosen in the arcade
+static bd_round_t s_round[BD_ROUNDS_MAX];   // one that was left waits here
+static bd_it_t  s_shown[BD_ITS];       // what the widgets of the field show
+static int      s_score;
+static enum { ST_READY, ST_PLAY, ST_OVER } s_stage;
 
 static look_t   s_look;                // what the monster sprite shows
 static bd_pet_t s_pet;                 // what it is doing at home
@@ -149,6 +159,8 @@ static uint32_t s_landed;              // tick at which it touched the others
 static bd_screen_t s_pressed_on;       // screen that saw the key go down
 
 static void show_home(void);
+static void show_arcade(void);
+static void coins_earn(int32_t day);
 static void show_clock(void);
 static void show_calendar(int32_t day);
 static void show_stamp(void);
@@ -720,8 +732,9 @@ static void home_hint(void) {
         lv_obj_delete(w.hint);
         w.hint = row(s_scr, 3);
         text(w.hint, "Hold", SMALL, MUTED);
-        image(w.hint, &bd_img_up, 0, 0);
-        text(w.hint, "for collection", SMALL, MUTED);
+        const bool games = s_tick % 400 >= 200;
+        image(w.hint, games ? &bd_img_down : &bd_img_up, 0, 0);
+        text(w.hint, games ? "for the arcade" : "for collection", SMALL, MUTED);
         lv_obj_align(w.hint, LV_ALIGN_TOP_MID, 0, AT(148, 147));
         return;
     }
@@ -744,6 +757,7 @@ static void show_home(void) {
     s_today = bd_day_of(now);
     s_doubtful = doubtful();
     s_chat = 0;
+    s_new_coins = 0;                                          // in the purse already
     s_slide = 0;
     s_tip = false;
     const int total = bd_total(&s_save);
@@ -1031,6 +1045,7 @@ static void calendar_toggle(void) {
     }
     if (!bd_set_read(&s_save, s_cursor_day, true)) return;
     store();                                                  // before any animation: power may go
+    coins_earn(s_cursor_day);
     if (s_cursor_day == s_today) {
         show_stamp();                                         // today is celebrated
         return;
@@ -1041,6 +1056,13 @@ static void calendar_toggle(void) {
         return;
     }
     show_calendar(s_cursor_day);
+    if (s_new_coins) {                                        // no fuss while catching up
+        char buf[48];
+        snprintf(buf, sizeof(buf), bd_tr(s_new_coins == 1 ? "%d coin for you!" : "%d coins for you!"), s_new_coins);
+        lv_obj_delete(w.c);
+        w.c = title(buf, 148, SMALL, CORAL);
+        s_new_coins = 0;
+    }
 }
 
 // UP was held while the calendar asked.
@@ -1266,8 +1288,7 @@ static void show_jar(bool drop) {
     frame(box(s_scr, 20, 28, 80, 10, 0xE6F6FA, 2), 2, INK);
     if (drop) return;
     jar_words();
-    key_hint(147, "Garden", NULL, NULL, INK);
-    text(w.hint, "  OK: home", SMALL, INK);
+    key_hint(147, "Garden", "Arcade", NULL, INK);
 }
 
 static void jar_tick(void) {
@@ -1394,6 +1415,314 @@ static void garden_ok(void) {
     }
     const int32_t sunday = bd_week_monday(s_pick) + 6, end = calendar_end();
     show_calendar(s_pick == bd_week_of(today()) ? today() : sunday < end ? sunday : end);
+}
+
+// ---------------------------------------------------------------------------------- arcade
+//
+// A ticked day brings coins, a coin plays one round. The rules and the games are in bd_games.c;
+// this part shows them. A round that was left waits in memory until the device sleeps.
+
+static void arcade_store(void) { bd_plat_arcade_save(&s_arcade); }
+
+// Called for every tick that is added. The coins are stored before anybody cheers.
+static void coins_earn(int32_t day) {
+    const int got = bd_arcade_pay(&s_arcade, day);
+    s_new_coins += got;
+    if (got) arcade_store();
+}
+
+static lv_obj_t *coin(lv_obj_t *parent, int size) {
+    lv_obj_t *o = frame(box(parent, 0, 0, size, size, GOLD, size / 3), 1, 0xB97A00);
+    lv_obj_center(box(o, 0, 0, size / 8 + 1, size / 2, 0xFFF3C4, 0));
+    return o;
+}
+
+static void show_coins(void) {
+    char buf[48];
+    screen_begin(BD_SCR_COINS, NIGHT);
+    confetti_add();
+    snprintf(buf, sizeof(buf), bd_tr(s_new_coins == 1 ? "%d coin for you!" : "%d coins for you!"), s_new_coins);
+    pal_add(112, look_of(current()));                         // first: a tall hat stays behind the coins
+    pal_dress();
+    pal_happy(80);
+    title(buf, 8, BOLD, GOLD);
+    lv_obj_t *r = row(s_scr, 5);
+    for (int i = 0; i < s_new_coins && i < BD_COINS_PER_DAY; i++) coin(r, 18);
+    lv_obj_align(r, LV_ALIGN_TOP_MID, 0, 23);
+    title("One coin, one game.", 117, SMALL, 0xFFF0CC);
+    ok_pill(129, "To the arcade!", GOLD, INK);
+    key_hint(148, NULL, "Not now", NULL, 0xFFF0CC);
+    lv_obj_set_style_image_recolor(lv_obj_get_child(w.hint, 0), lv_color_hex(0xFFF0CC), 0);
+    lv_obj_set_style_image_recolor_opa(lv_obj_get_child(w.hint, 0), LV_OPA_COVER, 0);
+    s_new_coins = 0;
+    sfx(BD_SFX_YUM);
+}
+
+// Home, unless there are coins to hand over first.
+static void homeward(void) {
+    if (s_new_coins) show_coins();
+    else show_home();
+}
+
+// One thing of a game as a widget, placed by its centre. Games count in pixels, two for every dot.
+static const lv_image_dsc_t *it_image(const bd_it_t *o) {
+    const look_t me = look_of(current());
+    switch (o->kind) {
+    case BD_IT_PAL:    return ART[me.species]->mini[me.form];
+    case BD_IT_SNACK:  return ART[me.species]->snack;
+    case BD_IT_STAR:   return &bd_img_star;
+    case BD_IT_NOTE:   return &bd_img_note;
+    case BD_IT_UP:     return &bd_img_up;
+    case BD_IT_DOWN:   return &bd_img_down;
+    case BD_IT_MARBLE: return ART[o->n % BD_MONSTERS]->marble;
+    default:           return NULL;
+    }
+}
+
+static lv_obj_t *it_new(lv_obj_t *parent, const bd_it_t *o) {
+    if (o->kind == BD_IT_BOX || o->kind == BD_IT_FLAT) {
+        lv_obj_t *b = box(parent, 0, 0, o->w / 2, o->h / 2, o->color, (o->radius + 3) / 4);
+        return o->kind == BD_IT_BOX ? frame(b, 1, INK) : b;
+    }
+    // The big letters belong to English words, so they never take the wider font.
+    if (o->kind >= BD_IT_SMALL) return text(parent, o->str, o->kind == BD_IT_BIG ? &bd_font_big : o->kind == BD_IT_TEXT ? BOLD : SMALL, o->color);
+    return image(parent, it_image(o), 0, 0);
+}
+
+static void it_place(lv_obj_t *obj, const bd_it_t *o) {
+    const lv_image_dsc_t *img = it_image(o);
+    int width = o->w < 2 ? 1 : o->w / 2, height = o->h < 2 ? 1 : o->h / 2;
+    if (img) {
+        width = (int)img->header.w;
+        height = (int)img->header.h;
+    } else if (o->kind >= BD_IT_SMALL) {
+        lv_point_t size;
+        lv_text_get_size(&size, lv_label_get_text(obj), lv_obj_get_style_text_font(obj, LV_PART_MAIN), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        width = size.x;
+        height = size.y;
+    } else {
+        lv_obj_set_size(obj, width, height);
+    }
+    lv_obj_set_pos(obj, o->x / 2 - width / 2, o->y / 2 - height / 2);
+}
+
+// Brings the widgets in line with the list. Only what changed is touched, so the panel redraws
+// little; a thing of another kind in the same place of the list gets a new widget.
+static void field_draw(const bd_round_t *r) {
+    for (int i = 0; i < BD_ITS; i++) {
+        static const bd_it_t NOTHING;
+        const bd_it_t *o = i < r->count ? &r->it[i] : &NOTHING;
+        bd_it_t *was = &s_shown[i];
+        if (w.it[i] && !memcmp(o, was, sizeof(*o))) continue;
+        if (!o->kind) {
+            if (w.it[i]) lv_obj_delete(w.it[i]);
+            w.it[i] = NULL;
+            continue;
+        }
+        if (w.it[i] && o->kind != was->kind) {
+            lv_obj_delete(w.it[i]);
+            w.it[i] = NULL;
+        }
+        if (!w.it[i]) {
+            int behind = 0;                                   // the list is also the order in depth
+            for (int k = 0; k < i; k++) behind += w.it[k] != NULL;
+            w.it[i] = it_new(w.field, o);
+            lv_obj_move_to_index(w.it[i], behind);
+        } else if (o->kind == BD_IT_BOX || o->kind == BD_IT_FLAT) {
+            if (o->color != was->color) lv_obj_set_style_outline_color(w.it[i], lv_color_hex(o->color), 0);
+            if (o->radius != was->radius) lv_obj_set_style_line_width(w.it[i], (o->radius + 3) / 4, 0);
+        } else if (o->kind >= BD_IT_SMALL) {
+            if (strcmp(o->str, was->str)) lv_label_set_text(w.it[i], bd_tr(o->str));
+            if (o->color != was->color) lv_obj_set_style_text_color(w.it[i], lv_color_hex(o->color), 0);
+        } else {
+            lv_image_set_src(w.it[i], it_image(o));
+        }
+        it_place(w.it[i], o);
+        *was = *o;
+    }
+}
+
+#define ARCADE_PAGE 6
+
+static void show_arcade(void) {
+    static bd_round_t icon;                                   // too large for the stack
+    char buf[48];
+    const int first = s_game / ARCADE_PAGE * ARCADE_PAGE;
+    screen_begin(BD_SCR_ARCADE, NIGHT);
+    title("Arcade", 5, BOLD, GOLD);
+    lv_obj_t *purse = row(s_scr, 3);
+    coin(purse, 9);
+    snprintf(buf, sizeof(buf), bd_tr(s_arcade.coins == 1 ? "%d coin" : "%d coins"), s_arcade.coins);
+    text(purse, buf, SMALL, 0xFFFFFF);
+    lv_obj_align(purse, LV_ALIGN_TOP_MID, 0, AT(16, 14));
+    for (int i = 0; i < ARCADE_PAGE && first + i < BD_GAME_COUNT; i++) {
+        const int g = first + i, x = 6 + i % 2 * 56, y = AT(29, 27) + i / 2 * AT(32, 31);
+        if (g == s_game) box(s_scr, x - 2, y - 2, 56, 33, GOLD, 2);
+        lv_obj_t *cell = box(s_scr, x, y, 52, 29, BD_GAMES[g].sky, 2);
+        bd_round_icon(&icon, g);
+        for (int k = 0; k < icon.count; k++) it_place(it_new(cell, &icon.it[k]), &icon.it[k]);
+    }
+    title(BD_GAMES[s_game].name, AT(126, 121), BOLD, 0xFFFFFF);
+    const bool broke = !s_arcade.coins && !s_round[s_game].live;
+    title(s_round[s_game].live ? "OK: go on playing" : !broke ? "OK: play for 1 coin"
+          : bd_is_read(&s_save, today()) ? "More coins tomorrow!" : "Tick today for coins!",
+          AT(137, 134), SMALL, broke ? GOLD : 0xFFF0CC);
+    title("Hold OK: home", AT(148, 147), SMALL, 0xA9B7DC);
+}
+
+static void game_leave(void) {
+    s_stage = ST_READY;
+    show_arcade();
+}
+
+// Before a round: what to do. OK pays the coin.
+static void game_ready(void) {
+    const bd_game_t *g = &BD_GAMES[s_game];
+    s_stage = ST_READY;
+    screen_begin(BD_SCR_GAME, g->sky);
+    pal_add(88, look_of(current()));
+    pal_dress();
+    title(g->name, 9, BOLD, CORAL);
+    frame(box(s_scr, 4, 92, 112, 31, CARD, 2), 1, INK);
+    title(g->how[0], AT(97, 97), SMALL, INK);
+    title(g->how[1], AT(109, 110), SMALL, INK);
+    ok_pill(129, "Play: 1 coin", GOLD, INK);
+    title("Hold OK: other games", 148, SMALL, INK);
+}
+
+static void clock_bar(void) {
+    const int left = s_round[s_game].left, wide = 68 * left / BD_ROUND_TICKS;
+    lv_obj_set_width(w.a, wide < 2 ? 2 : wide);
+    lv_obj_set_style_outline_color(w.a, lv_color_hex(left < 200 ? 0xE8483F : GREEN), 0);   // ten seconds
+}
+
+static void score_text(void) {
+    char buf[12];
+    snprintf(buf, sizeof(buf), "%d", s_round[s_game].score);
+    lv_label_set_text(w.b, buf);
+    s_score = s_round[s_game].score;
+}
+
+static void game_play(void) {
+    const bd_game_t *g = &BD_GAMES[s_game];
+    s_stage = ST_PLAY;
+    screen_begin(BD_SCR_GAME, g->sky);
+    memset(s_shown, 0, sizeof(s_shown));
+    w.field = lv_obj_create(s_scr);
+    lv_obj_remove_style_all(w.field);
+    lv_obj_set_size(w.field, BD_W, BD_H);
+    lv_obj_remove_flag(w.field, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_t *bar = frame(box(s_scr, 24, 5, 72, 7, CARD, 1), 1, INK);
+    w.a = box(bar, 2, 2, 68, 3, GREEN, 0);
+    w.b = title("0", 15, &bd_font_bold, INK);
+    lv_obj_t *foot = row(s_scr, 3);
+    if (g->arrows) image(foot, &bd_img_up, 0, 0);
+    if (g->arrows) image(foot, &bd_img_down, 0, 0);
+    lv_obj_t *keys = g->keys ? text(foot, g->keys, SMALL, INK) : NULL;
+    if (keys) lv_obj_set_style_pad_right(keys, 6, 0);
+    text(foot, "Hold OK: stop", SMALL, INK);
+    lv_obj_update_layout(foot);
+    if (keys && lv_obj_get_width(foot) > 106) lv_obj_delete(keys);     // it was explained before the game
+    lv_obj_align(foot, LV_ALIGN_TOP_MID, 0, AT(148, 147));
+    clock_bar();
+    score_text();
+    field_draw(&s_round[s_game]);
+}
+
+static void game_start(void) {
+    bd_round_t *r = &s_round[s_game];
+    if (!r->live) {
+        if (!s_arcade.coins) return;
+        s_arcade.coins--;
+        arcade_store();
+        bd_round_start(r, s_game, lv_tick_get() * 2654435761u ^ (uint32_t)now_or_guess());
+    }
+    sfx(BD_SFX_CHIRP);
+    game_play();
+}
+
+static void game_over(void) {
+    const int score = s_round[s_game].score, best = s_arcade.best[s_game];
+    char buf[48];
+    s_stage = ST_OVER;
+    if (score > best) {
+        s_arcade.best[s_game] = (uint16_t)score;
+        arcade_store();
+    }
+    screen_begin(BD_SCR_GAME, BD_GAMES[s_game].sky);
+    if (score > best) confetti_add();
+    pal_add(114, look_of(current()));                         // first: a tall hat stays behind the words
+    pal_dress();
+    pal_happy(60);
+    title("Time's up!", 6, BOLD, INK);
+    snprintf(buf, sizeof(buf), "%d", score);
+    title(buf, 17, &bd_font_huge, CORAL);
+    if (score > best) snprintf(buf, sizeof(buf), "%s", bd_tr("Your best ever!"));
+    else snprintf(buf, sizeof(buf), bd_tr("Your best: %d"), best);
+    title(buf, AT(41, 43), SMALL, INK);
+    if (s_arcade.coins) {
+        snprintf(buf, sizeof(buf), bd_tr(s_arcade.coins == 1 ? "%d coin left" : "%d coins left"), s_arcade.coins);
+        title(buf, 118, SMALL, INK);
+        ok_pill(129, "Again: 1 coin", GOLD, INK);
+        key_hint(148, NULL, "Other games", NULL, INK);
+    } else {
+        title("That was the last coin.", 118, SMALL, INK);
+        ok_pill(129, "Back home", GOLD, INK);
+        title(bd_is_read(&s_save, today()) ? "More coins tomorrow!" : "Tick today for coins!", 148, SMALL, INK);
+    }
+    sfx(score > best ? BD_SFX_FANFARE : BD_SFX_YUM);
+}
+
+static void game_tick(void) {
+    if (s_stage != ST_PLAY) return;
+    bd_round_t *r = &s_round[s_game];
+    bd_round_tick(r);
+    if (r->cue) sfx(r->cue);
+    r->cue = BD_SFX_NONE;
+    if (!r->live) {
+        game_over();
+        return;
+    }
+    field_draw(r);
+    if (s_tick % 10 == 0) clock_bar();
+    if (r->score != s_score) score_text();
+}
+
+static void game_key(bd_key_t key, bd_key_ev_t event) {
+    const bool ok = key == BD_KEY_OK && event == BD_EV_CLICK, back = key == BD_KEY_OK && event == BD_EV_LONG;
+    if (s_stage == ST_PLAY) {
+        if (event == BD_EV_PRESS) bd_round_key(&s_round[s_game], key);
+        else if (back) game_leave();                          // the round waits
+    } else if (s_stage == ST_READY) {
+        if (ok) game_start();
+        else if (back) game_leave();
+    } else if (s_tick > 14) {                                 // a last eager press does not count
+        if (ok && s_arcade.coins) game_start();
+        else if (ok || back) show_home();
+        else if (key == BD_KEY_DOWN && event == BD_EV_PRESS && s_arcade.coins) game_leave();
+    }
+}
+
+// UP before the first game leads back to the jar, as in the calendar.
+static void arcade_key(bd_key_t key, bd_key_ev_t event) {
+    if (key == BD_KEY_OK) {
+        if (event == BD_EV_LONG) show_home();
+        else if (event != BD_EV_CLICK) return;
+        else if (s_round[s_game].live) game_start();
+        else if (s_arcade.coins) game_ready();
+        else sfx(BD_SFX_POKE);
+        return;
+    }
+    if (event != BD_EV_PRESS) return;
+    const int to = s_game + (key == BD_KEY_DOWN ? 1 : -1);
+    if (to >= BD_GAME_COUNT) return;
+    sfx(BD_SFX_TICK);
+    if (to < 0) {
+        show_jar(false);
+        return;
+    }
+    s_game = to;
+    show_arcade();
 }
 
 static void show_reward(void) {
@@ -1901,7 +2230,11 @@ void bd_ui_key(bd_key_t key, bd_key_ev_t event) {
     const bool up = key == BD_KEY_UP && event == BD_EV_CLICK && s_pressed_on == s_id;
     // A key held down since another screen has done its work there.
     if (event == BD_EV_PRESS) s_pressed_on = s_id;
-    else if (jump && s_pressed_on != s_id) return;
+    else if (jump && s_pressed_on == BD_SCR_HOME && s_id == BD_SCR_CALENDAR) {
+        s_pressed_on = BD_SCR_NONE;                           // DOWN held at home: past the calendar
+        show_arcade();
+        return;
+    } else if (jump && s_pressed_on != s_id) return;
 
     switch (s_id) {
     case BD_SCR_CLOCK:
@@ -1956,7 +2289,7 @@ void bd_ui_key(bd_key_t key, bd_key_ev_t event) {
         }
         break;
     case BD_SCR_REWARD:
-        if (ok && s_tick > 8) show_home();
+        if (ok && s_tick > 8) homeward();
         break;
     case BD_SCR_CALENDAR:
         // UP walks back towards older days, matching the direction of the grid. While the calendar asks,
@@ -2000,7 +2333,22 @@ void bd_ui_key(bd_key_t key, bd_key_ev_t event) {
         } else if (move && key == BD_KEY_UP) {
             sfx(BD_SFX_TICK);
             show_garden(bd_week_of(today()), false);
+        } else if (move) {
+            sfx(BD_SFX_TICK);
+            s_game = 0;
+            show_arcade();
         } else if (ok || back) show_home();
+        break;
+    case BD_SCR_COINS:
+        if (s_tick <= 8) break;
+        if (ok) show_arcade();
+        else if (back || (move && key == BD_KEY_DOWN)) show_home();
+        break;
+    case BD_SCR_ARCADE:
+        arcade_key(key, event);
+        break;
+    case BD_SCR_GAME:
+        game_key(key, event);
         break;
     case BD_SCR_GARDEN:
         if (ok) garden_ok();
@@ -2075,6 +2423,7 @@ static void on_tick(lv_timer_t *timer) {
     case BD_SCR_WIFI:   wifi_tick();   break;
     case BD_SCR_GIFT:   gift_tick();   break;
     case BD_SCR_JAR:    jar_tick();    break;
+    case BD_SCR_GAME:   game_tick();   break;
     default: break;
     }
     const bool still = (s_id == BD_SCR_EVOLVE && s_tick <= EVOLVE_REVEAL) ||
@@ -2093,14 +2442,33 @@ void bd_ui_start(const bd_save_t *save, const bd_own_t *own) {
     if (guess != now) bd_plat_set_now(guess, false);
     const int hour = bd_hour_of(guess);                       // breakfast, play or bedtime
     s_room = hour < 5 || hour >= 20 ? BD_ROOM_BED : hour < 10 ? BD_ROOM_KITCHEN : BD_ROOM_LIVING;
+    memset(s_round, 0, sizeof(s_round));
+    s_new_coins = 0;
+    if (!bd_plat_arcade_load(&s_arcade)) {
+        bd_arcade_init(&s_arcade, &s_save, today());
+        arcade_store();
+    }
     resume();
 }
 
 void bd_ui_checkpoint(void) {
     if (bd_plat_now() >= 0 && s_id != BD_SCR_CLOCK) store();
+    // Sleep forgets the rounds that wait: one that had hardly begun gives its coin back.
+    for (int i = 0; i < BD_GAME_COUNT; i++) {
+        if (s_round[i].live && s_round[i].left > BD_ROUND_TICKS / 2 && s_arcade.coins < BD_COINS_MAX) {
+            s_arcade.coins++;
+            arcade_store();
+        }
+        s_round[i].live = false;
+    }
+    if (s_id == BD_SCR_GAME && s_stage == ST_PLAY) game_leave();
 }
 
 bd_screen_t bd_ui_screen(void) { return s_id; }
 bool bd_ui_playing(void) { return s_id == BD_SCR_HOME && s_pet.game; }
 bd_room_t bd_ui_room(void) { return s_room; }
 const bd_save_t *bd_ui_save(void) { return &s_save; }
+int bd_ui_coins(void) { return s_arcade.coins; }
+int bd_ui_bot(void) {
+    return s_id == BD_SCR_GAME && s_stage == ST_PLAY ? BD_GAMES[s_game].bot(&s_round[s_game]) : -1;
+}

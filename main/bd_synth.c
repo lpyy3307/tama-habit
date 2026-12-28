@@ -23,12 +23,15 @@ static const uint16_t DANCE[]   = {                          // 12 beats of 350 
 };
 static const uint16_t SPLASH[]  = { 392, 50, 523, 50, 440, 50, 587, 50, 494, 50, 784, 90, 0, 0 };
 static const uint16_t LULLABY[] = { 659, 300, 784, 300, 587, 500, 523, 300, 587, 300, 392, 600, 0, 0 };
+static const uint16_t DRUM1[]   = { 523, 260, 0, 0 };
+static const uint16_t DRUM2[]   = { 659, 260, 0, 0 };
+static const uint16_t DRUM3[]   = { 784, 260, 0, 0 };
 static const uint16_t SILENT[]  = { 0, 0 };
 
 void bd_synth_start(bd_synth_t *s, bd_sfx_t sfx) {
     static const uint16_t *const TUNES[BD_SFX_COUNT] = {
         SILENT, TICK, STAMP, YUM, CHIRP, MORPH, FANFARE, MUNCH, POKE, PURR, BOUNCE, DANCE,
-        SPLASH, LULLABY,
+        SPLASH, LULLABY, DRUM1, DRUM2, DRUM3,
     };
     *s = (bd_synth_t){ .notes = sfx < BD_SFX_COUNT ? TUNES[sfx] : SILENT, .seed = 0x2A6D365Bu,
                        .thud = sfx == BD_SFX_STAMP };
