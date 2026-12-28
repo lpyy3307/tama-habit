@@ -85,7 +85,29 @@ const tick = (n) => make(n, n, (p) => { const u = n / 48, line = stroke([[7 * u,
 const arrow = (d) => make(7, 5, (p) => p.put(d === 'up' ? ['...K...', '..KKK..', '.KKKKK.', 'KKKKKKK'] : ['KKKKKKK', '.KKKKK.', '..KKK..', '...K...'], { K: INK }, 0, d === 'up' ? 0 : 1));
 const jarStar = (p) => { p.part(ell(5, 5, 4.6), GOLD, { shade: 1 }); p.put(['..W..', 'WWWWW', '.WWW.', '.W.W.'], { W }, 3, 3); };
 const BALLS = { hamster: '#f2a65a', cat: '#7468d4', bunny: '#ff9ab4', dragon: '#4ccba6', otter: '#4aa8ee', fox: '#f4602e', panda: '#62c15a', axolotl: '#e8559a' };
+// The year garden: one pot for every month. It grows from soil to sprout, leaves, bud, flower, large flower and,
+// for a month without a gap, a golden one. The colour of the flower follows the season.
+const BLOOMS = [ramp('#6ab7ee', '#1c4a78'), ramp('#ff8fb4', '#8a2f56'), ramp('#ffc93c', '#7a4a12'), ramp('#f4803a', '#7a2f0c')], LEAF = ramp('#5cc46a', '#17502c');
+const plant = (stage, b) => make(22, 22, (p) => {
+  const top = [0, 11, 8, 6, 6, 6, 6][stage], c = 10.5;
+  if (stage) p.fill(rect(10, top, 2, 16 - top), 0x2f8f48);
+  const leaf = (s, y, l) => p.part(ell(c + s * (l * 0.75 + 0.8), y, l, l * 0.55), LEAF, { shade: 0 });
+  if (stage === 1) { leaf(-1, 11, 2.2); leaf(1, 11, 2.2); }
+  if (stage > 1) { leaf(-1, 12.5, 3); leaf(1, 12.5, 3); }
+  if (stage === 2) { leaf(-1, 8, 2.4); leaf(1, 8, 2.4); }
+  if (stage === 3) { p.part(ell(c, 5.5, 2.6, 3.4), b, { shade: 1 }); p.fill(rect(9, 8, 4, 1), LEAF.d); }
+  if (stage > 3) {
+    const f = stage === 6 ? ramp('#ffc93c', '#7a4a12', '#fff3a6', '#e89a22') : b, eye = stage === 6 ? 0xffffff : b === BLOOMS[2] ? 0x8a4a1c : 0xffe27a;
+    if (stage === 4) p.put(['...OO...', '.OOBBOO.', 'OBOBBOBO', 'OBBEEBBO', '.OBEEBO.', 'OBBBBBBO', 'OBDOODBO', '.OO..OO.'], { O: f.o, B: f.b, D: f.d, E: eye }, 7, 2);
+    else p.put(['....OOOO....', '...OLBBBO...', '.OOOBBBBOOO.', 'OLBBOBBOBBBO', 'OBBBBEEBBBBO', '.OBBEEEEBBO.', '.OOBEEEEBOO.', 'OBBBBEEBBBBO', 'OBBBOBBOBBDO', '.OOOBBBBOOO.', '...OBBDDO...', '....OOOO....'], { O: f.o, B: f.b, L: f.l, D: f.d, E: eye }, 5, 0);
+    if (stage === 6) for (const [x, y] of [[1, 2], [20, 3], [2, 11], [19, 11]]) p.fill(rect(x - 1, y, 3, 1), 0xffffff).fill(rect(x, y - 1, 1, 3), 0xffffff);
+  }
+  p.part(poly([4, 16], [17, 16], [15.5, 20.5], [5.5, 20.5]), ramp('#d0774a', '#5a2414'), { shade: 1 }); p.part(rect(3, 14, 16, 3, 1), ramp('#dd8a5c', '#5a2414'), { shade: 0 });
+  if (!stage) p.fill(rect(5, 14, 12, 1), 0x5a3a28);
+});
+export const plants = Object.fromEntries([0, 1, 2].map((s) => [`plant_${s}`, plant(s)]).concat([3, 4, 5].flatMap((s) => BLOOMS.map((b, i) => [`plant_${s}${i}`, plant(s, b)])), [['plant_6', plant(6)]]));
 export const signs = {
+  ...plants,
   tick48: tick(48), tick30: tick(30), tick19: tick(19), tick11: tick(11),
   star: make(9, 9, (p) => p.part(starry(4, 4.4, 4.2), GOLD, { shade: 0, light: false })),
   lock: make(15, 17, (p) => { p.fill(not(ell(7, 6, 4.8, 5), ell(7, 6, 2.6, 3)), INK); p.part(rect(2, 7, 11, 8, 1), GOLD); p.fill(rect(6, 9, 3, 4), INK); }),

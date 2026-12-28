@@ -322,13 +322,19 @@ static void walkthrough(void) {
     CHECK(sim_total() == 3 && sim_screen() == BD_SCR_CALENDAR);   // growth is not celebrated twice
     click(BD_KEY_DOWN);
     CHECK(sim_screen() == BD_SCR_CALENDAR);             // back on today
-    hold(BD_KEY_DOWN);                                  // the calendar ends today; then the jar
+    hold(BD_KEY_DOWN);                                  // the calendar ends today; then the garden, then the jar
+    CHECK(sim_screen() == BD_SCR_GARDEN && sim_total() == 3);
+    shot("16d-garden");
+    click(BD_KEY_DOWN);
     CHECK(sim_screen() == BD_SCR_JAR && sim_total() == 3);
     shot("16b-jar");
     click(BD_KEY_DOWN);
     CHECK(sim_screen() == BD_SCR_JAR);
     click(BD_KEY_UP);
+    CHECK(sim_screen() == BD_SCR_GARDEN);
+    click(BD_KEY_OK);                                   // this month opens on today
     CHECK(sim_screen() == BD_SCR_CALENDAR);
+    click(BD_KEY_DOWN);
     click(BD_KEY_DOWN);
     click(BD_KEY_OK);
     CHECK(sim_screen() == BD_SCR_HOME);
@@ -607,6 +613,38 @@ static void collection(void) {
         shot(name);
         click(BD_KEY_OK);
     }
+    // The garden: every stage of a plant in every season, then month by month back to the first one.
+    memset(nvs->read, 0, sizeof(nvs->read));
+    for (int year = 2026; year < 2030; year++) for (int m = 1; m <= 12; m++) {
+        static const int TICKS[] = { 0, 1, 4, 8, 13, 20, 31 };
+        for (int i = 0; i < bd_days_in_month(year, m) && i < TICKS[(m + year) % 7]; i++) bd_set_read(nvs, bd_day_from_date(year, m, 1 + i), true);
+    }
+    nvs->best_level = BD_LEVELS;
+    const int64_t clock = (int64_t)sim_now();
+    bd_plat_set_now((int64_t)bd_day_from_date(2029, 9, 15) * 86400 + 16 * 3600, true);
+    for (int i = 0; i < BD_MONSTERS; i++) if (bd_species_free(nvs, i)) bd_pick_egg(nvs, i);
+    for (int i = 0; i < BD_MONSTERS; i++) nvs->name[i] = (uint8_t)i;
+    while (bd_gift_due(nvs)) bd_open_gift(nvs);
+    sim_boot(0);
+    CHECK(sim_screen() == BD_SCR_HOME);
+    click(BD_KEY_DOWN);
+    for (int k = 0; k < 40 && sim_screen() != BD_SCR_GARDEN; k++) hold(BD_KEY_DOWN);
+    CHECK(sim_screen() == BD_SCR_GARDEN);
+    for (int i = 0; i < 48; i++) {
+        snprintf(name, sizeof(name), "59-garden-%02d", i);
+        if (i % 12 == 0) shot(name);
+        click(BD_KEY_UP);
+        CHECK(sim_screen() == BD_SCR_GARDEN);
+    }
+    shot("59-garden-first");
+    for (int i = 0; i < 3; i++) hold(BD_KEY_DOWN);      // three years on
+    CHECK(sim_screen() == BD_SCR_GARDEN);
+    click(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_CALENDAR);
+    hold(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_HOME);
+    bd_plat_set_now(clock, true);
+
     memset(nvs->read, 0, sizeof(nvs->read));            // the fiftieth marble, live
     for (int k = 1; k < BD_JAR; k++) bd_set_read(nvs, today - k, true);
     sim_boot(0);

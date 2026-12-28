@@ -5,7 +5,7 @@ buttons, 240 x 320 screen).
 
 **[Play it, install it, support it](https://lpyy3307.github.io/tama-habit/)**
 
-![Screens of the app: picking an egg, home, calendar, collection, marble jar and the four rooms](sim/screens.png)
+![Screens of the app: picking an egg, home, calendar, year garden, marble jar, collection and rooms](sim/screens.png)
 
 > Test version: the pixel art version passed its tests in an emulator and has not been tried on a real
 > device yet. Tama Habit is a home-made project. It is not made, checked or supported by
@@ -27,6 +27,7 @@ buttons, 240 x 320 screen).
 - **Your own names.** Type them on the website, in any of these languages; they travel with Install or Update.
 - **Presents.** Three for every monster, on days nobody knows in advance: 24 hats, glasses, scarves
   and more.
+- **Year garden.** Every month is a flower pot, and its plant grows with every tick. OK opens that month.
 - **Marble jar.** Every tick drops a marble in the colour of the monster it fed.
 - **A missed day never takes anything away.**
 - **One question after each tick** that fits the habit, such as "What do you think will happen next?", to talk over
@@ -36,7 +37,7 @@ buttons, 240 x 320 screen).
 | --- | --- | --- | --- |
 | Home | Next room (hold: collection) / Calendar | Play | Menu |
 | Pick an egg | Other eggs | Choose it | |
-| Calendar | A day; hold for a month; DOWN from today: marble jar | Ticks today. Also adds a tick up to six days back; on a tick it asks: hold UP to take it away, OK to keep it | Back |
+| Calendar | A day; hold for a month; DOWN from today: garden, then marble jar | Ticks today. Also adds a tick up to six days back; on a tick it asks: hold UP to take it away, OK to keep it | Back |
 | Collection | Move; hold for the next page | Open a monster; put clothes on or off | Back |
 
 ## Install

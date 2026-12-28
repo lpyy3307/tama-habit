@@ -14,7 +14,7 @@ ASSETS = ROOT / 'main/assets'
 FONTS = {'hans': 'zh_hans', 'hant': 'zh_hk', 'ja': 'ja'}        # our name: name in the BDF files
 COLUMN = {'hans': 1, 'ja': 2, 'hant': 3}
 # Text in the C code that is the same in every language, or is not shown.
-SAME = {'OK', 'Name', 'Wi-Fi: ', 'WIFI:T:WPA;S:', ';P:%s;;', '%d days, %d %.3s %d', 'C', 'bd_save_t layout changed', 'bd_own_t layout changed',
+SAME = {'OK', 'Name', '%s: %d day', '%s: %d days', 'Wi-Fi: ', 'WIFI:T:WPA;S:', ';P:%s;;', '%d days, %d %.3s %d', 'C', 'bd_save_t layout changed', 'bd_own_t layout changed',
         'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'}
 
 

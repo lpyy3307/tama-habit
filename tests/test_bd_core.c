@@ -247,6 +247,16 @@ static void test_backup(void) {
     assert(bd_backup_decode(text, &back, &typed) && !memcmp(&s, &back, sizeof(s)));
 }
 
+static void test_garden(void) {
+    bd_save_t s;
+    bd_save_init(&s);
+    assert(bd_month_best(&s, 2026, 12) == 0 && bd_month_stage(0, 31) == 0 && bd_month_stage(1, 31) == 1);
+    for (int d = 1; d <= 31; d++) if (d != 4 && d != 15) bd_set_read(&s, bd_day_from_date(2026, 12, d), true);
+    bd_set_read(&s, bd_day_from_date(2027, 1, 1), true);  // the run goes on, but not in this month
+    assert(bd_month_best(&s, 2026, 12) == 16 && bd_month_best(&s, 2027, 1) == 1);
+    for (int i = 0, last = 0; i <= 28; i++) { const int now = bd_month_stage(i, 28); assert(now - last >= 0 && now - last <= 1 && (now == 6) == (i == 28)); last = now; }
+}
+
 static void test_presents(void) {
     bd_save_t s;
     int first_day[7] = { 0 }, orders = 0;
@@ -337,6 +347,7 @@ static void test_old_backup(void) {
 
 int main(void) {
     test_presents();
+    test_garden();
     test_old_backup();
     test_language();
     test_calendar();

@@ -27,6 +27,7 @@ typedef enum {
     BD_SCR_GIFT,       // a present, first wrapped, then opened
     BD_SCR_THING,      // trying on something from the collection
     BD_SCR_JAR,        // one marble for every tick
+    BD_SCR_GARDEN,     // a year at a glance: one plant for every month
     BD_SCR_HABIT,      // a grown-up chooses what a tick stands for
 } bd_screen_t;
 

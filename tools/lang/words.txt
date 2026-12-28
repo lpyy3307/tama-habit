@@ -103,6 +103,12 @@ add a tick|补一个勾|チェックする|補一個勾
 Not here yet!|还没到这天！|まだ先の日だよ！|還沒到這天！
 Hold: change month|长按：换月份|長押し：月をかえる|長按：換月份
 Jar  |罐子 |ビン|罐子 
+Garden  |花园 |にわ|花園 
+Garden|花园|にわ|花園
+My garden %d|我的花园 %d|%d年のにわ|我的花園 %d
+Best run: %d in a row|最长连续%d天|連続さいこう%d日|最長連續%d天
+A tick plants a seed.|打个勾，种颗种子。|種をまこう！|打個勾，種顆種子。
+month  OK: see days|换月  OK：看日历|月  OK：こよみ|換月  OK：看日曆
 Hold OK: back|长按OK返回|長押し：戻る|長按OK返回
 Day %d done!|第%d天完成！|%d日目できた！|第%d天完成！
 A marble for today!|今天的弹珠！|今日のビー玉！|今天的彈珠！

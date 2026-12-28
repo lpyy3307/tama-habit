@@ -974,7 +974,7 @@ static void calendar_footer(void) {
         text(w.c, "OK: keep it", SMALL, INK);
     } else if (s_cursor_day >= calendar_end()) {
         image(w.c, &bd_img_down, 0, 0);
-        text(w.c, "Jar  ", SMALL, CORAL);
+        text(w.c, "Garden  ", SMALL, CORAL);
         text(w.c, "Hold OK: back", SMALL, MUTED);
     } else {
         text(w.c, "Hold OK: back", SMALL, MUTED);
@@ -1266,7 +1266,7 @@ static void show_jar(bool drop) {
     frame(box(s_scr, 20, 28, 80, 10, 0xE6F6FA, 2), 2, INK);
     if (drop) return;
     jar_words();
-    key_hint(147, "Calendar", NULL, NULL, INK);
+    key_hint(147, "Garden", NULL, NULL, INK);
     text(w.hint, "  OK: home", SMALL, INK);
 }
 
@@ -1291,6 +1291,81 @@ static void jar_tick(void) {
     const uint32_t t = s_tick - s_landed;
     lv_obj_set_y(w.falling, y + (t < sizeof(BOUNCE) ? BOUNCE[t] : 0));
     if (t >= (full ? 70 : 30)) advance();
+}
+
+// ---------------------------------------------------------------------------------- garden
+
+// Between the calendar and the jar: a year at a glance. Every month is a pot, and every tick helps its
+// plant to grow. s_pick counts months from January of the first year.
+static int month_index(int32_t day) {
+    const bd_date_t d = bd_date_from_day(day), first = bd_date_from_day(BD_FIRST_DAY);
+    return (d.year - first.year) * 12 + d.month - 1;
+}
+
+static const lv_image_dsc_t *plant(int stage, int month) {
+    static const lv_image_dsc_t *const LEAVES[] = { &bd_img_plant_0, &bd_img_plant_1, &bd_img_plant_2 };
+    static const lv_image_dsc_t *const BLOOMS[3][4] = {       // winter, spring, summer, autumn
+        { &bd_img_plant_30, &bd_img_plant_31, &bd_img_plant_32, &bd_img_plant_33 },
+        { &bd_img_plant_40, &bd_img_plant_41, &bd_img_plant_42, &bd_img_plant_43 },
+        { &bd_img_plant_50, &bd_img_plant_51, &bd_img_plant_52, &bd_img_plant_53 },
+    };
+    return stage < 3 ? LEAVES[stage] : stage > 5 ? &bd_img_plant_6 : BLOOMS[stage - 3][month % 12 / 3];
+}
+
+static void show_garden(int pick) {
+    char buf[64];
+    const int first = bd_date_from_day(BD_FIRST_DAY).year, now = month_index(today()), end = month_index(calendar_end());
+    s_pick = pick < 0 ? 0 : pick > end ? end : pick;
+    const int year = first + s_pick / 12;
+    screen_begin(BD_SCR_GARDEN, 0xCDEBC4);
+    snprintf(buf, sizeof(buf), bd_tr("My garden %d"), year);
+    title(buf, 4, BOLD, INK);
+    for (int m = 1; m <= 12; m++) {
+        const int index = (year - first) * 12 + m - 1;
+        const bool on = index == s_pick, later = index > now && index > end;
+        lv_obj_t *cell = box(s_scr, 5 + (m - 1) % 4 * 28, 15 + (m - 1) / 4 * 32, 26, 31, on ? CARD : 0xB4DDA9, 2);
+        if (on) frame(cell, 1, CORAL);
+        lv_obj_t *pot = image(cell, plant(bd_month_stage(bd_month_total(&s_save, year, m), bd_days_in_month(year, m)), m), 2, 1);
+        if (later) lv_obj_set_style_opa(pot, LV_OPA_40, 0);
+        if (bd_lang() == BD_LANG_EN) snprintf(buf, sizeof(buf), "%.3s", BD_MONTHS[m - 1]);
+        else snprintf(buf, sizeof(buf), "%d", m);
+        lv_obj_align(text(cell, buf, LATIN, later ? MUTED : INK), LV_ALIGN_TOP_MID, 0, 22);
+    }
+    const int month = s_pick % 12 + 1, ticks = bd_month_total(&s_save, year, month);
+    if (bd_lang() == BD_LANG_EN) snprintf(buf, sizeof(buf), ticks == 1 ? "%s: %d day" : "%s: %d days", BD_MONTHS[month - 1], ticks);
+    else snprintf(buf, sizeof(buf), bd_lang() == BD_LANG_JA ? "%d月：%d日" : "%d月：%d天", month, ticks);
+    title(buf, AT(111, 112), BOLD, CORAL);
+    if (ticks) snprintf(buf, sizeof(buf), bd_tr("Best run: %d in a row"), bd_month_best(&s_save, year, month));
+    else snprintf(buf, sizeof(buf), "%s", bd_tr("A tick plants a seed."));
+    title(buf, AT(122, 123), SMALL, INK);
+    key_hint(AT(135, 134), NULL, NULL, "month  OK: see days", INK);
+    lv_obj_t *foot = row(s_scr, 3);
+    if (s_pick == end) {
+        image(foot, &bd_img_down, 0, 0);
+        text(foot, "Jar  ", SMALL, CORAL);
+    }
+    text(foot, "Hold OK: back", SMALL, MUTED);
+    lv_obj_align(foot, LV_ALIGN_TOP_MID, 0, AT(147, 146));
+}
+
+static void garden_move(int months) {
+    const int from = s_pick, end = month_index(calendar_end());
+    if (months > 0 && from >= end) {
+        sfx(BD_SFX_TICK);
+        show_jar(false);
+        return;
+    }
+    if (from + months < 0 && from == 0) return;
+    sfx(BD_SFX_TICK);
+    show_garden(from + months);
+}
+
+// The days of the chosen month: this one opens on today, an earlier one on its last day.
+static void garden_ok(void) {
+    const bd_date_t first = bd_date_from_day(BD_FIRST_DAY);
+    const int year = first.year + s_pick / 12, month = s_pick % 12 + 1;
+    sfx(BD_SFX_TICK);
+    show_calendar(s_pick == month_index(today()) ? today() : bd_day_from_date(year, month, bd_days_in_month(year, month)));
 }
 
 static void show_reward(void) {
@@ -1862,7 +1937,7 @@ void bd_ui_key(bd_key_t key, bd_key_ev_t event) {
             if (jump) calendar_take_away();
         } else if (move && key == BD_KEY_DOWN && s_cursor_day >= calendar_end()) {
             sfx(BD_SFX_TICK);
-            show_jar(false);
+            show_garden(month_index(today()));
         } else if (move) calendar_move(s_cursor_day - dir);
         else if (jump) calendar_move(bd_add_months(s_cursor_day + dir, -dir));
         else if (ok) calendar_toggle();
@@ -1896,8 +1971,15 @@ void bd_ui_key(bd_key_t key, bd_key_ev_t event) {
             if (ok && s_landed) advance();
         } else if (move && key == BD_KEY_UP) {
             sfx(BD_SFX_TICK);
-            show_calendar(calendar_end());
+            show_garden(month_index(today()));
         } else if (ok || back) show_home();
+        break;
+    case BD_SCR_GARDEN:
+        if (move) garden_move(-dir);                          // UP walks back, as in the calendar
+        else if (jump) {
+            if (s_pick) garden_move(-dir * 11);               // with the step on PRESS: the same month a year away
+        } else if (ok) garden_ok();
+        else if (back) show_home();
         break;
     case BD_SCR_SETTINGS:
         if (move) {
