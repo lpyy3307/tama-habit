@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tama Habit</title>
+<meta name="description" content="A free pixel art pet that grows when your child keeps a good habit. Play it in the browser or put it on a FoloToy AI Passport.">
+<meta property="og:title" content="Tama Habit">
+<meta property="og:description" content="A free pixel art pet that grows when your child keeps a good habit.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lpyy3307.github.io/tama-habit/">
+<meta property="og:image" content="https://lpyy3307.github.io/tama-habit/art/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="art/icon.png">
+<link rel="preload" href="fonts/Jersey20-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:Jersey;src:url(fonts/Jersey20-Regular.ttf);font-display:swap}
+:root{color-scheme:light;--ink:#22384f;--sky:#7fd0f0;--cream:#fbf6dc;--gold:#ffc93c;--hedge:#1c5638;--coral:#f58a6b;--red:#a8321e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.55 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.btn,nav,.day{font-family:Jersey,ui-monospace,monospace;font-weight:400;line-height:1.02;margin:0}
+h1{font-size:clamp(48px,6.1vw,84px);line-height:.92}
+h2{font-size:clamp(38px,5vw,56px);text-wrap:balance}
+h3{font-size:28px}
+p{margin:0;max-width:62ch}a{color:inherit;text-underline-offset:3px}
+img,.px{image-rendering:pixelated;max-width:100%}
+section,header,footer{padding-block:clamp(44px,6vw,84px);padding-inline:max(5vw,18px)}
+.in{max-width:1180px;margin:0 auto;display:grid;gap:clamp(24px,4vw,56px)}
+.lead{font-size:20px;line-height:1.5}
+/* the stepped outline of the app's own buttons */
+.btn{display:inline-block;min-height:48px;padding:11px 22px 13px;border:0;background:var(--gold);color:var(--ink);font-size:27px;text-decoration:none;cursor:pointer;margin:4px;box-shadow:0 -4px var(--ink),0 4px var(--ink),-4px 0 var(--ink),4px 0 var(--ink),inset 0 -5px #e89a22}
+.btn:hover{background:#ffd968}.btn:active{transform:translateY(3px);box-shadow:0 -4px var(--ink),0 4px var(--ink),-4px 0 var(--ink),4px 0 var(--ink)}
+.btn.soft{background:#fff;box-shadow:0 -4px var(--ink),0 4px var(--ink),-4px 0 var(--ink),4px 0 var(--ink),inset 0 -5px #cfe3ee}
+:focus-visible{outline:4px solid var(--red);outline-offset:6px}
+.row{display:flex;flex-wrap:wrap;gap:16px}
+
+header{background:url(art/grass.png) 0 100%/144px 36px repeat-x,var(--sky);padding:0 max(5vw,18px);image-rendering:pixelated;position:relative;overflow:hidden}
+nav{max-width:1180px;margin:0 auto;padding:18px 0;display:flex;flex-wrap:wrap;gap:4px 26px;align-items:center;font-size:25px;position:relative;z-index:1}
+nav a{text-decoration:none;padding:9px 0}nav a:hover{text-decoration:underline}nav b{font-weight:400;font-size:30px;margin-right:auto}
+.hero{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(24px,4vw,60px);align-items:end;position:relative}
+.words{display:grid;gap:24px;align-self:center;padding-bottom:70px}
+.house{width:100%;aspect-ratio:268/248;background:url(art/house.png) 0 0/200% 100%;margin-bottom:14px;animation:two 1.5s steps(1) infinite}
+@keyframes two{50%{background-position:100% 0}}
+.cloud{position:absolute;width:174px;opacity:.95}
+
+#play{background:var(--hedge);color:#fdf8e4}
+#play .in{grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:center}
+iframe{display:block;width:100%;height:720px;border:0;background:var(--hedge)}
+ol{margin:0;padding:0;list-style:none;display:grid;gap:18px;counter-reset:n}
+ol li{counter-increment:n;padding-left:52px;position:relative;max-width:60ch}
+ol li::before{content:counter(n);position:absolute;left:0;top:0;width:34px;height:34px;display:grid;place-items:center;background:var(--gold);color:var(--ink);font:27px/1 Jersey,monospace;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px)}
+.stack{display:grid;gap:26px;align-content:center}
+
+.grow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:6px solid var(--ink)}
+.grow div{text-align:center;display:grid;justify-items:center;align-content:end}
+.sprite{display:block;aspect-ratio:1;width:100%;background-size:400% 100%;image-rendering:pixelated}
+.grow .sprite{max-width:230px;background-image:url(art/grow.png)}
+.when{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;gap:8px}
+.day{font-size:clamp(26px,4vw,42px);display:block}
+#grow .in{gap:18px}#grow .top{display:grid;grid-template-columns:1fr 1fr;gap:20px 50px;align-items:end}
+
+#eggs{background:var(--gold)}
+.eggs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 14px}
+.eggs button{background:none;border:0;padding:0 4px 10px;font:inherit;color:inherit;cursor:pointer;display:grid;justify-items:center;align-content:start;text-align:center;gap:2px}
+.eggs .sprite{max-width:216px;aspect-ratio:8/7;background-size:400% auto;background-position-y:100%;transition:transform .15s steps(3)}.eggs button:hover .sprite{transform:translateY(-6px)}
+.eggs b{font:400 30px/1 Jersey,monospace}
+
+#habits{background:#8fdcc4}.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:18px}.chips li{font:clamp(26px,3vw,34px)/1 Jersey,monospace;background:#fff;padding:12px 18px 14px;margin:4px;box-shadow:0 -4px var(--ink),0 4px var(--ink),-4px 0 var(--ink),4px 0 var(--ink)}
+.rules{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 60px}
+.rules div{display:grid;gap:8px;align-content:start}
+.shelf{width:100%;background:#fff;padding:18px 18px 6px;border-bottom:10px solid #8a5a3a}
+.shelf img{display:block;width:100%}
+
+#install{background:#c9ecf9}
+#install .in{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.warn{background:#fff;padding:18px 22px;display:grid;gap:8px;margin:4px;box-shadow:0 -4px var(--red),0 4px var(--red),-4px 0 var(--red),4px 0 var(--red)}
+details{border-top:3px solid var(--ink);padding:14px 0}details:last-of-type{border-bottom:3px solid var(--ink)}
+summary{cursor:pointer;font-weight:700}details p{padding-top:8px}
+code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+esp-web-install-button{display:block}
+
+#support{background:var(--coral);padding-bottom:0}
+#support .in{justify-items:center;text-align:center;gap:22px}
+#support img{width:min(1180px,100%);display:block;margin-top:18px}
+.pay{display:grid;gap:22px;justify-items:center}.fps{background:#fff;padding:24px;margin:4px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;text-align:left;max-width:680px;box-shadow:0 -4px var(--ink),0 4px var(--ink),-4px 0 var(--ink),4px 0 var(--ink)}.fps canvas{width:220px;height:220px}.fps .stack{gap:12px}
+.soon{font:30px/1.1 Jersey,monospace;background:#fff;padding:14px 22px;margin:4px;box-shadow:0 -4px var(--ink),0 4px var(--ink),-4px 0 var(--ink),4px 0 var(--ink)}
+footer{background:var(--ink);color:#e9f1ec;font-size:15px}
+footer .in{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 50px}
+[hidden]{display:none!important}
+@media(max-width:860px){
+ .hero,#play .in,#install .in,.rules,#grow .top,footer .in{grid-template-columns:minmax(0,1fr)}
+ .words{padding-bottom:0;padding-top:12px}.eggs{grid-template-columns:repeat(2,minmax(0,1fr))}.cloud{display:none}
+ .fps{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+ iframe{max-width:440px;margin:0 auto}nav{font-size:23px;gap:0 20px}nav b{width:100%}.when{font-size:15px;line-height:1.35}
+}
+@media(prefers-reduced-motion:reduce){.house{animation:none}html{scroll-behavior:auto}.eggs .sprite{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <img class="cloud" style="left:38%;top:70px" src="art/cloud.png" alt=""><img class="cloud b" style="right:-50px;top:150px" src="art/cloud.png" alt="">
+  <nav aria-label="Page"><b>Tama Habit</b><a href="#play">Play</a><a href="#install">Install</a><a href="#support">Support</a><a data-source href="https://github.com/lpyy3307/tama-habit">Source</a></nav>
+  <div class="hero">
+    <div class="words">
+      <h1>Build a habit.<br>Feed a monster.</h1>
+      <p class="lead">Tama Habit is a free pet for the FoloToy AI Passport, a small pocket device with three buttons. It grows only when your child does the one good thing you chose together: reading, exercise, math or something else.</p>
+      <div class="row"><a class="btn" href="#play">Play it here</a><a class="btn soft" href="#install">Put it on a device</a></div>
+    </div>
+    <div class="house px" role="img" aria-label="A pixel art doll's house. A hamster naps in the bedroom, a dragon reads in the living room, a fox cooks in the kitchen and an axolotl takes a bath."></div>
+  </div>
+</header>
+<main>
+<section id="play">
+  <div class="in">
+    <iframe src="play.html?embed" title="Tama Habit, playable" loading="lazy"></iframe>
+    <div class="stack">
+      <h2>This is the real app. Go on, press OK.</h2>
+      <ol>
+        <li>Pick an egg by its riddle. <b>Up</b> and <b>Down</b> show the others, <b>OK</b> takes one home.</li>
+        <li>Did it today? Press <b>Down</b> for the calendar, then <b>OK</b>. A green tick lands on today.</li>
+        <li>Press <b>Up</b> to walk to the next room, and <b>OK</b> to play there: ball in the living room, soup in the kitchen, bubbles in the bath, a story in bed.</li>
+        <li>No time to wait two weeks? <b>Do 14 days</b> shows the whole life of a monster.</li>
+      </ol>
+      <p>On a keyboard, use the arrow keys and Enter. For the full key list and the backup reader, <a href="play.html">open the big version</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section id="grow">
+  <div class="in">
+    <div class="top"><h2>Fourteen good days from egg to super</h2><p class="lead">The days do not have to be in a row. The next day a new egg is waiting. All eight monsters take 112 days.</p></div>
+    <div class="grow" role="img" aria-label="An egg, a baby fox, a big fox and a super fox with a tail of fire"><div><i class="sprite"></i></div><div><i class="sprite" style="background-position-x:33.333%"></i></div><div><i class="sprite" style="background-position-x:66.667%"></i></div><div><i class="sprite" style="background-position-x:100%"></i></div></div>
+    <div class="when"><span><b class="day">Day 0</b>A riddle and an egg</span><span><b class="day">Day 3</b>It hatches and gets a name</span><span><b class="day">Day 7</b>It grows big</span><span><b class="day">Day 14</b>It turns super</span></div>
+  </div>
+</section>
+
+<section id="habits">
+  <div class="in">
+    <h2>You choose what earns a tick</h2>
+    <ul class="chips"><li>Reading</li><li>Exercise</li><li>Math</li><li>Homework</li><li>Music</li><li>Languages</li><li>Writing</li><li>Art</li><li>Clean teeth</li><li>Tidy up</li><li>Helping</li><li>Early bed</li><li>Fruit and veg</li><li>No screens</li><li>Morning</li><li>Your own idea</li></ul>
+    <p class="lead">Hold OK at home and open Habit. The monster then talks about that habit and asks questions that fit it. Change it whenever you like: every tick and monster stays.</p>
+  </div>
+</section>
+
+<section id="eggs">
+  <div class="in">
+    <h2>Who is inside? Guess, then tap the egg.</h2>
+    <div class="eggs" id="riddles"></div>
+  </div>
+</section>
+
+<section>
+  <div class="in rules">
+    <div style="gap:22px"><div class="shelf"><img class="px" src="art/clothes.png" alt="Twenty-four pixel art hats, glasses, scarves and medals"></div></div>
+    <div style="align-content:center"><h2>Presents come on surprise days</h2><p class="lead">Each monster brings three presents, on days nobody knows in advance. There are 24 things to wear: hats, glasses, scarves and more.</p></div>
+    <div><h3>A missed day takes nothing away</h3><p>No sad pet and no lost points. The monster says "You're back! I missed you!" and carries on.</p></div>
+    <div><h3>Something to talk about</h3><p>After each tick it asks one question that fits the habit, such as "What do you think will happen next?" It is for the two of you, and nobody types an answer.</p></div>
+    <div><h3>No account, no ads, no data collected</h3><p>The ticks stay on the device. Wi-Fi is optional and only sets the clock.</p></div>
+    <div><h3>A photo is the backup</h3><p>The device shows its record as a code. Take a photo of it, and you can bring every tick back.</p></div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="in">
+    <div class="stack" style="align-content:start">
+      <h2>Put it on your device</h2>
+      <p class="lead">You need a FoloToy AI Passport, a USB-C cable that carries data, and a computer with Chrome or Edge.</p>
+      <ol>
+        <li>Switch the device on and connect it to the computer.</li>
+        <li>Press <b>Install</b> below and choose the device, usually called "USB JTAG/serial debug unit".</li>
+        <li>Choose <b>Install Tama Habit</b>. When it asks about erasing, leave the box empty and press <b>Next</b>. An empty box keeps your child's ticks.</li>
+        <li>Wait until it says it is done. Then switch the device off and on.</li>
+      </ol>
+      <esp-web-install-button manifest="install/manifest.json">
+        <button class="btn" slot="activate">Install</button>
+        <p slot="unsupported"><b>This browser cannot install it.</b> Open this page in Chrome or Edge on a computer.</p>
+        <p slot="not-allowed"><b>Installing needs the secure address</b> of this page, which starts with https.</p>
+      </esp-web-install-button>
+    </div>
+    <div class="stack" style="align-content:start">
+      <div class="warn"><h3>Before the first installation</h3><p>Tama Habit <b>replaces the app that came with the device</b>. Scan the QR code on your device first and keep its private link: FoloToy says that link puts the default app back. We have not tried it ourselves. Never share the link.</p><p><b>This is a test version.</b> The new pixel version passed its tests in an emulator, and has not been tried on a real device yet.</p></div>
+      <div>
+        <details><summary>I already use it, or its older version Book Monsters</summary><p>Use the same Install button. It updates the app and keeps every tick. Take a backup photo first: hold OK at home, then open Backup.</p></details>
+        <details><summary>The screen stays black</summary><p>Install again with the button above. It writes every part of the app to its right place, which also repairs an update that was written to the wrong address.</p></details>
+        <details><summary>The computer does not find the device</summary><p>Try another cable, because many only charge. Close other pages that use the device. Then unplug it, switch the device off and on, and connect it again.</p></details>
+        <details><summary>Bring ticks back from a photo</summary><p>Open the <a href="play.html#backup">backup reader</a>, choose the photo and follow the steps there. The photo never leaves your computer.</p></details>
+        <details><summary>The date shows a question mark</summary><p>The device forgets the time when it is switched off. Hold OK at home and open Wi-Fi clock once. After that it sets its own clock, in the GMT+8 time zone.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="support">
+  <div class="in">
+    <h2>Free for every family</h2>
+    <p class="lead">Every monster, room and hat is free, and donating unlocks nothing extra. If a small pixel dragon helps at your home, you can help pay for the next idea.</p>
+    <div class="pay" id="pay" hidden>
+      <div class="fps" id="fps" hidden>
+        <canvas id="fpsqr" class="px" role="img" aria-label="FPS QR code"></canvas>
+        <div class="stack"><h3>Hong Kong: FPS</h3><p>Scan it with your bank app, PayMe, AlipayHK or another wallet that has FPS, and type any amount.</p>
+        <p>On this phone? Copy the FPS ID <b id="fpsid"></b> and paste it in your app.</p>
+        <p><button class="btn soft" id="copy">Copy the FPS ID</button></p></div>
+      </div>
+      <div class="row" id="links" style="justify-content:center"></div>
+      <p>This is a gift to the person who makes the app. It is not a charity, and there is no tax receipt.</p>
+    </div>
+    <p class="soon" id="soon">Donations are coming soon</p>
+    <img class="px" src="art/row.png" alt="All eight grown-up monsters standing in a row, waving">
+  </div>
+</section>
+</main>
+<footer>
+  <div class="in">
+    <p>Tama Habit is a home-made project. It is not made, checked or supported by FoloToy, and it has nothing to do with Bandai or Tamagotchi. The device software builds on <a href="https://github.com/FoloToy/ai-passport">FoloToy's open AI Passport project</a> (MIT licence).</p>
+    <p><a data-source href="https://github.com/lpyy3307/tama-habit">Source code and licences</a>. Something broken? <a data-issues href="https://github.com/lpyy3307/tama-habit/issues">Tell us here</a>. This page sets no cookies and has no visitor statistics.</p>
+  </div>
+</footer>
+<script src="config.js"></script>
+<script src="fps.js"></script>
+<script src="vendor/qrcode/qrcode.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id), site = window.SITE || {};
+const give = site.donate || {}, links = [['payme', 'PayMe'], ['github', 'GitHub Sponsors'], ['coffee', 'Card or PayPal']].filter(([k]) => /^https:\/\//.test(give[k] || ''));
+  $('links').innerHTML = links.map(([, name]) => `<a class="btn" rel="noopener">${name}</a>`).join('');
+  links.forEach(([k], i) => { $('links').children[i].href = give[k]; });
+  let fps = false;
+  if (give.fps) try {
+    const code = qrcode(0, 'M'); code.addData(FPS.payload(give.fps)); code.make();
+    const n = code.getModuleCount(), c = $('fpsqr'), g = c.getContext('2d');
+    c.width = c.height = (n + 8) * 8; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (code.isDark(y, x)) g.fillRect((x + 4) * 8, (y + 4) * 8, 8, 8);
+    $('fpsid').textContent = give.fps; $('fps').hidden = false; fps = true;
+    $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(give.fps); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = give.fps; } });
+  } catch (e) { console.error(e); }
+  if (fps || links.length) { $('pay').hidden = false; $('soon').hidden = true; }
+  if (site.source) { for (const a of document.querySelectorAll('[data-source]')) a.href = site.source; document.querySelector('[data-issues]').href = site.source + '/issues'; }
+  const R = [['hamster', 'I hide snacks in my cheeks.'], ['cat', "I purr when I'm happy."], ['bunny', 'I hop on big back feet.'], ['dragon', 'My breath is very warm.'], ['otter', 'I float on my back to eat.'], ['fox', 'I have a big bushy tail.'], ['panda', 'I munch bamboo all day.'], ['axolotl', 'I can grow back my legs!']];
+  $('riddles').innerHTML = R.map(([id, q]) => `<button data-id="${id}" aria-expanded="false"><i class="sprite" style="background-image:url(art/${id}.png)"></i><b>Who am I?</b><span>${q}</span></button>`).join('');
+  $('riddles').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const open = b.getAttribute('aria-expanded') !== 'true', id = b.dataset.id;
+    b.setAttribute('aria-expanded', open);
+    b.querySelector('.sprite').style.backgroundPositionX = open ? '100%' : '0%';
+    b.querySelector('b').textContent = open ? (/^[aeiou]/.test(id) ? 'An ' : 'A ') + id + '!' : 'Who am I?';
+  });
+}
+</script>
+<script type="module" src="vendor/esp-web-tools/install-button.js"></script>
+</body>
+</html>

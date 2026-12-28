@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tama Habit</title>
+<meta name="claude:search" content="Tama Habit, a habit tracker for children, for reading, exercise, math and thirteen more, shown in a playable device simulator. Press three keys to tick off a day on a calendar, hatch riddle eggs and raise eight cute monsters such as a hamster, cat, bunny, dragon and otter. Pixel art virtual pet with a living room, kitchen, bathroom and bedroom on a small handheld screen, 24 surprise hats, glasses and scarves to collect and wear, a marble jar that fills up with ticks, a time machine for skipping days, and a QR code backup that can be read back from a photo.">
+<style>
+:root { --bg:#E9F1EC; --ink:#22384F; --soft:#526879; --card:#FFFFFF; --line:#C9D8D0; --gold:#FFC93C; --shell:#2B3138; --shell2:#3A424B; --key:#CDD6DC; --focus:#D9502F; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#13202B; --ink:#EDF3EF; --soft:#A9BBC6; --card:#1C2D3A; --line:#34495A; --shell:#0B1117; --shell2:#24303A; --focus:#FF9A7E; } }
+:root[data-theme="dark"] { --bg:#13202B; --ink:#EDF3EF; --soft:#A9BBC6; --card:#1C2D3A; --line:#34495A; --shell:#0B1117; --shell2:#24303A; --focus:#FF9A7E; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; }
+main { max-width:980px; margin:0 auto; padding:28px 16px 48px; display:grid; grid-template-columns:minmax(0,380px) minmax(0,1fr); gap:40px; align-items:start; }
+h1 { font-size:30px; line-height:1.15; margin:0 0 8px; text-wrap:balance; }
+h2 { font-size:17px; margin:26px 0 8px; }
+p { margin:0 0 10px; max-width:58ch; } .soft { color:var(--soft); }
+.device { position:relative; width:100%; max-width:360px; margin:0 auto; padding:52px 58px 92px 34px; background:linear-gradient(160deg,var(--shell2),var(--shell)); border-radius:40px; }
+.device::before { content:""; position:absolute; top:17px; left:50%; width:84px; height:17px; margin-left:-42px; border-radius:9px; background:var(--bg); }
+.device::after { content:"AI Passport simulator"; position:absolute; left:34px; bottom:34px; color:#9AA8B3; font-size:13px; }
+canvas { display:block; width:100%; image-rendering:pixelated; aspect-ratio:3/4; background:#000; border-radius:14% / 10.5%; touch-action:manipulation; }
+.keys { position:absolute; right:-10px; top:58px; display:grid; gap:18px; }
+.keys button { width:56px; height:74px; border:0; border-radius:14px; background:var(--key); color:#22384F; font:inherit; font-size:15px; font-weight:700; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; }
+.keys button.down { transform:translateX(-4px); background:var(--gold); }
+button:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+.tools { display:flex; flex-wrap:wrap; gap:8px; }
+.tools button, .pick { min-height:44px; padding:0 14px; border:1.5px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); font:inherit; font-size:15px; font-weight:600; cursor:pointer; }
+.tools button:hover, .pick:hover { border-color:var(--ink); } .tools button:disabled { opacity:.5; cursor:default; }
+.pick { display:inline-flex; align-items:center; position:relative; } .pick input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; font-size:16px; } .pick:focus-within { outline:3px solid var(--focus); outline-offset:3px; }
+textarea { display:block; width:100%; height:64px; margin:4px 0 10px; padding:9px 12px; border:1.5px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); font:16px/1.4 ui-monospace, monospace; resize:vertical; } textarea:focus-visible { outline:3px solid var(--focus); }
+[hidden] { display:none !important; }
+table { border-collapse:collapse; width:100%; font-size:15px; } th,td { text-align:left; padding:7px 10px 7px 0; border-bottom:1px solid var(--line); vertical-align:top; } th { font-weight:600; white-space:nowrap; }
+kbd { font:600 13px/1 ui-monospace, monospace; padding:3px 6px; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; background:var(--card); }
+#status { min-height:24px; margin-top:10px; color:var(--soft); }
+@media (max-width:760px) { main { grid-template-columns:minmax(0,1fr); gap:26px; } .device { max-width:330px; } .intro { order:-1; } }
+.embed { --bg:#1c5638; --ink:#fdf8e4; --soft:#d5e8d2; --card:#2a6c49; --line:#5d9a76; --focus:#FFC93C; background:var(--bg); } .embed main { display:block; padding:4px 14px 8px; } .embed .side > :not(.time) { display:none !important; } .embed .time { margin-top:22px; } .embed .time h2 { margin-top:0; }
+</style>
+</head>
+<body>
+<script>if (/[?&]embed/.test(location.search)) { document.documentElement.dataset.theme = 'light'; document.documentElement.classList.add('embed'); }</script>
+<main>
+  <section aria-label="Device">
+    <div class="device">
+      <canvas id="screen" width="240" height="320" role="img" aria-label="Tama Habit screen, 240 by 320 pixels"></canvas>
+      <div class="keys">
+        <button data-key="0" aria-label="Up">UP</button>
+        <button data-key="1" aria-label="Down" style="font-size:13px">DOWN</button>
+        <button data-key="2" aria-label="OK">OK</button>
+      </div>
+    </div>
+  </section>
+  <section class="side">
+    <h1>Tama Habit</h1>
+    <p>Do the habit, open the calendar and press OK: a green tick lands on today. Every tick feeds a monster: it hatches on day 3, grows on day 7 and turns super on day 14. Then a new egg is waiting, eight in all.</p>
+    <p class="soft">This page runs the same app code as the device. Hold a key for half a second for its second action. On a keyboard: <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd>.</p>
+
+    <p class="soft">The monster lives in four rooms. Between key presses it walks, jumps, reads, naps, pops bubbles or chases a butterfly. In the menu, "Wi-Fi clock" shows the set-up screens with a pretend phone.</p>
+
+    <div class="time">
+    <h2>Time machine</h2>
+    <div class="tools">
+      <button id="day">Next day</button>
+      <button id="hatch">Do 3 days</button>
+      <button id="fast">Do 14 days</button>
+      <button id="miss">Skip 3 days</button>
+      <button id="power">Power off and on</button>
+      <button id="reset">Start over</button>
+    </div>
+    <p id="status" role="status">Loading…</p>
+    </div>
+
+    <h2>Keys</h2>
+    <table>
+      <tr><th>OK at home</th><td>Plays with the monster. The game depends on the room: a ball or a dance, a snack or soup, a bath or clean teeth, a story or a nap.</td></tr>
+      <tr><th>Up at home</th><td>Walk to the next room. Hold it for the collection of monsters and clothes.</td></tr>
+      <tr><th>Down at home</th><td>Calendar</td></tr>
+      <tr><th>Picking an egg</th><td>Up and Down show other eggs. Read the riddle, guess who is inside, then press OK.</td></tr>
+      <tr><th>Up / Down in calendar</th><td>Move by a day. Hold to move by a month. Down from today shows the marble jar: one marble for every tick.</td></tr>
+      <tr><th>Collection</th><td>Up and Down move, hold to turn the page. OK opens a monster, or puts a hat, glasses or a scarf on and off. Three presents arrive for every monster, on surprise days.</td></tr>
+      <tr><th>OK in calendar</th><td>Ticks today. Also adds a forgotten tick for the last six days. On a tick, press twice to take it away.</td></tr>
+      <tr><th>Hold OK</th><td>Go back. At home it opens the menu: collection, habit (reading, exercise, math and 13 more), sound, monster name, backup, Wi-Fi clock, day and time.</td></tr>
+    </table>
+
+    <h2 id="backup">Backup</h2>
+    <p>On the device, hold OK at home, open Backup and take a photo of the code. That photo is the backup. Check it here, or use it to bring the ticks back.</p>
+    <div class="tools"><label class="pick">Choose the photo<input type="file" id="photo" accept="image/*"></label></div>
+    <label for="code" class="soft" style="display:block;margin-top:12px">Or paste the text of the code</label>
+    <textarea id="code" spellcheck="false" autocomplete="off" placeholder="BOOKMONSTERS2.…"></textarea>
+    <p id="found" role="status"></p>
+    <div id="use" hidden>
+      <div class="tools"><button id="open">Open in the simulator</button></div>
+      <div id="local" hidden>
+        <p style="margin-top:14px">To bring it back to a device, choose the install file: FoloToy-AI-Passport-full.bin from the build folder<span id="get" hidden>, or <a href="install/tama-habit-full.bin" download>tama-habit-full.bin from this website</a></span>. You get a copy with these ticks inside. Write that copy to address <code>0x0</code> with <a href="https://espressif.github.io/esptool-js/">Espressif's web flasher</a>.</p>
+        <div class="tools"><label class="pick">Choose the install file<input type="file" id="firmware" accept=".bin"></label><button id="save" disabled>Save the restored file</button></div>
+      </div>
+      <p id="remote" class="soft" style="margin-top:14px" hidden>To bring it back to a device, open tama-habit.html from the project folder on a computer. This online copy cannot save install files.</p>
+      <p id="made" role="status"></p>
+    </div>
+  </section>
+</main>
+<script>/*SIM_JS*/</script>
+<script>/*JSQR*/</script>
+<script>/*RESTORE_JS*/</script>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id), status = $('status');
+  const HOME = 2, CLOCK = 1, EGG = 10, STORE = 'book-monsters-sim-2';
+  let M;
+  try { M = await TamaHabit(); } catch (e) { status.textContent = 'The simulator could not start: ' + e.message; return; }
+  const local = () => { const d = new Date(); return Math.floor(d.getTime() / 1000) - d.getTimezoneOffset() * 60; };
+
+  // Simulated flash: kept in this browser only.
+  const nvsAt = M._sim_nvs(), nvsSize = M._sim_nvs_size();
+  let saves = 0;
+  const persist = () => { try { localStorage.setItem(STORE, JSON.stringify({ n: Array.from(M.HEAPU8.slice(nvsAt, nvsAt + nvsSize)), t: M._sim_now(), c: M._sim_confirmed(), w: M._sim_wifi_known() })); } catch {} };
+  M._sim_init(local());
+  let off = 1;
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (s && s.n.length === nvsSize) { M.HEAPU8.set(s.n, nvsAt); M._sim_nvs_set_valid(1); M._sim_set_wifi(0, s.w ? 1 : 0); if (s.t >= 0) { M._sim_restore_clock(s.t, s.c); off = 0; } }
+  } catch {}
+  M._sim_boot(off);
+
+  // Sound: the firmware's own synth rendered to PCM. Browsers allow it after the first press.
+  let ctx, playing;
+  const sound = (id) => {
+    if (!ctx) return;
+    const n = M._sim_render_sfx(id); if (!n) return;
+    const at = M._sim_pcm() >> 1, buf = ctx.createBuffer(1, n, 16000), ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) ch[i] = M.HEAP16[at + i] / 32768 * 0.6;
+    if (playing) playing.stop();
+    playing = ctx.createBufferSource(); playing.buffer = buf; playing.connect(ctx.destination); playing.start();
+  };
+
+  const g = $('screen').getContext('2d'), img = g.createImageData(240, 320);
+  let last = performance.now(), quiet = false, drawn = -1;
+  const paint = () => {
+    if (M._sim_flushes() === drawn) return;
+    drawn = M._sim_flushes();
+    const at = M._sim_rgba(); img.data.set(M.HEAPU8.subarray(at, at + img.data.length)); g.putImageData(img, 0, 0);
+  };
+  const frame = (now) => {
+    const ms = Math.min(100, now - last);
+    if (ms >= 5) { M._sim_run(Math.floor(ms / 5) * 5); last = now - ms % 5; }
+    const id = M._sim_take_sfx(); if (id && !quiet) sound(id);
+    if (M._sim_save_count() !== saves) { saves = M._sim_save_count(); persist(); }
+    paint(); requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+
+  // Same events as the board: PRESS at once, then CLICK on release or LONG after 500 ms.
+  const held = {};
+  const down = (k) => {
+    if (held[k]) return;
+    ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
+    held[k] = { long: false, timer: setTimeout(() => { held[k].long = true; M._sim_key(k, 2); }, 500) };
+    M._sim_key(k, 0); document.querySelector(`[data-key="${k}"]`).classList.add('down');
+  };
+  const up = (k) => {
+    const h = held[k]; if (!h) return; delete held[k];
+    clearTimeout(h.timer); if (!h.long) M._sim_key(k, 1);
+    document.querySelector(`[data-key="${k}"]`).classList.remove('down');
+  };
+  for (const b of document.querySelectorAll('[data-key]')) {
+    const k = +b.dataset.key;
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); down(k); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => up(k));
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); e.stopPropagation(); down(k); } });
+    b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); up(k); } });
+  }
+  const MAP = { ArrowUp: 0, ArrowDown: 1, Enter: 2 };
+  addEventListener('keydown', (e) => { if (e.key in MAP && !e.target.closest('button')) { e.preventDefault(); if (!e.repeat) down(MAP[e.key]); } });
+  addEventListener('keyup', (e) => { if (e.key in MAP) up(MAP[e.key]); });
+  addEventListener('blur', () => Object.keys(held).forEach((k) => up(+k)));
+
+  // Time machine: drives the same keys a child would press.
+  const click = (k) => { M._sim_key(k, 0); M._sim_run(60); M._sim_key(k, 1); M._sim_run(60); };
+  const goHome = (stopAtEgg) => { for (let i = 0; i < 40 && M._sim_screen() !== HOME; i++) { if (stopAtEgg && M._sim_screen() === EGG) return; if (M._sim_screen() === CLOCK) { click(2); continue; } M._sim_key(2, 2); M._sim_run(500); if (M._sim_screen() !== HOME) click(2); } };
+  const wake = () => { M._sim_checkpoint(); M._sim_boot(0); goHome(true); };
+  const readToday = () => { const t = M._sim_total(); click(1); click(2); if (M._sim_total() > t) { M._sim_run(2500); for (let i = 0; i < 30 && M._sim_screen() !== HOME; i++) { M._sim_run(800); click(2); } } };
+  const say = (text) => { persist(); const n = M._sim_total(); status.textContent = `${text} ${n} ${n === 1 ? 'day' : 'days'} so far.`; };
+  const act = (id, fn) => $(id).addEventListener('click', () => { quiet = true; fn(); M._sim_take_sfx(); quiet = false; });
+  act('day', () => { goHome(); M._sim_skip_days(1); wake(); say('A new day.'); });
+  act('miss', () => { goHome(); M._sim_skip_days(3); wake(); say('Three days went by without a tick.'); });
+  const read = (n) => { const end = M._sim_total() + n; for (let i = 0; i <= n && M._sim_total() < end; i++) { goHome(); readToday(); M._sim_skip_days(1); wake(); } say(`${n} more days done.`); };
+  act('hatch', () => read(3));
+  act('fast', () => read(14));
+  act('power', () => { M._sim_checkpoint(); M._sim_boot(1); say(M._sim_wifi_known() ? 'The power switch forgets the time. The internet sets it again in a few seconds.' : 'The power switch forgets the time, so the date is a guess, marked with "?". Set up the Wi-Fi clock in the menu.'); });
+  let armed = 0;
+  $('reset').addEventListener('click', () => {
+    if (Date.now() - armed > 4000) { armed = Date.now(); status.textContent = 'This erases the simulated ticks. Press "Start over" again to confirm.'; return; }
+    armed = 0; M._sim_nvs_set_valid(0); M._sim_set_wifi(0, 0); M._sim_boot(1); try { localStorage.removeItem(STORE); } catch {} status.textContent = 'A new egg.';
+  });
+  addEventListener('pagehide', persist);
+
+  // Backup: photo or text -> the app's own decoder -> simulator or install file.
+  const found = $('found'), made = $('made'), online = /claude/.test(location.hostname);   // only that host blocks saving files
+  $('get').hidden = !location.protocol.startsWith('http');
+  let restored;
+  $('local').hidden = online; $('remote').hidden = !online;
+  const check = (text) => {
+    const ok = !!M.ccall('sim_read_backup', 'number', ['string'], [text]);
+    $('use').hidden = !ok; restored = null; $('save').disabled = true; $('firmware').value = ''; made.textContent = '';
+    if (!ok) return false;
+    const n = M._sim_backup_total(), day = new Date(M._sim_backup_time() * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    found.textContent = `Good backup: ${n} ${n === 1 ? 'day' : 'days'}, saved on ${day}.`;
+    return true;
+  };
+  const readPhoto = async (file) => {
+    const photo = await createImageBitmap(file);
+    if (window.BarcodeDetector) {                           // the computer's own reader, where there is one
+      try { for (const c of await new BarcodeDetector({ formats: ['qr_code'] }).detect(photo)) if (check(c.rawValue)) return true; } catch {}
+    }
+    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    for (const side of [1000, 700, 1500, 2200, 450]) {      // shrinking also smooths the screen's pixel pattern
+      const k = Math.min(1, side / Math.max(photo.width, photo.height));
+      c.width = Math.round(photo.width * k); c.height = Math.round(photo.height * k);
+      x.imageSmoothingQuality = 'high'; x.drawImage(photo, 0, 0, c.width, c.height);
+      const hit = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+      if (hit && check(hit.data)) return true;
+      await new Promise((r) => setTimeout(r));
+    }
+    return false;
+  };
+  $('photo').addEventListener('change', async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    $('use').hidden = true; $('code').value = ''; found.textContent = 'Reading the photo…';
+    try { if (!await readPhoto(file)) found.textContent = 'No backup code found. Fill the photo with the code, keep it sharp and avoid reflections.'; }
+    catch { found.textContent = 'This browser cannot open that photo. Save it as JPEG or PNG and try again.'; }
+    e.target.value = '';
+  });
+  $('code').addEventListener('input', (e) => {
+    if (!check(e.target.value)) found.textContent = e.target.value.trim() ? 'That text is not a complete backup code.' : '';
+  });
+  $('open').addEventListener('click', () => { M._sim_open_backup(); M._sim_boot(1); persist(); made.textContent = 'Open in the simulator.'; });
+  $('firmware').addEventListener('change', async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    restored = null; $('save').disabled = true;
+    try {
+      const at = M._sim_backup();
+      restored = Restore.intoFirmware(new Uint8Array(await file.arrayBuffer()), M.HEAPU8.slice(at, at + nvsSize));
+      $('save').disabled = false; made.textContent = 'Ready to save.';
+    } catch (err) { made.textContent = err.message; }
+  });
+  $('save').addEventListener('click', () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([restored])); a.download = 'TamaHabit-restored.bin'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000); made.textContent = 'Saved as TamaHabit-restored.bin. Writing it replaces every tick on the device with the ones in this backup.';
+  });
+  // A new version of the page keeps the pasted text.
+  window.claude?.hot?.snapshot?.(() => ({ code: $('code').value }));
+  window.claude?.hot?.ready?.((d) => { if (d?.code) { $('code').value = d.code; $('code').dispatchEvent(new Event('input')); } });
+  status.textContent = 'Ready. Start with the OK key.';
+  window.__sim = M;
+})();
+</script>
+</body>
+</html>
