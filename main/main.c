@@ -45,6 +45,7 @@ static const char *TAG = "tama_habit";
 
 #define NVS_NAMESPACE     "book_monsters"    // the first name of the app; a change would lose the ticks
 #define NVS_KEY           "record"
+#define NVS_KEY_NAMES     "names"            // typed on the website, see bd_own.h
 #define INPUT_QUEUE_DEPTH 8
 #define DIM_AFTER_MS      45000       // no key: dim, long enough to talk about a question
 #define SLEEP_AFTER_MS    90000       // no key: deep sleep, any function key wakes
@@ -75,6 +76,7 @@ static bd_save_t     s_pending;
 static volatile int  s_pending_sfx;
 static volatile int  s_soc = -1;
 static volatile bool s_storage_ok = true;
+static bd_own_t      s_own;           // names typed on the website; written only before the UI starts
 static bd_save_t     s_loaded;        // read once by app_input when it builds the first screen
 
 // ------------------------------------------------------------------------------------ clock
@@ -179,6 +181,31 @@ static void storage_write(void) {
         s_storage_ok = false;
         ESP_LOGE(TAG, "Record could not be stored: %s", esp_err_to_name(e));
     }
+}
+
+// The website writes typed names here, into its copy of the app file, right after the mark.
+static const struct { char mark[16]; bd_own_t names; } s_inbox __attribute__((used, aligned(16))) = { "TAMA-NAMES-HERE", { 0 } };
+
+static void names_load(void) {
+    nvs_handle_t h;
+    size_t size = sizeof(s_own);
+    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &h) == ESP_OK) {
+        const esp_err_t e = nvs_get_blob(h, NVS_KEY_NAMES, &s_own, &size);
+        nvs_close(h);
+        if (e != ESP_OK || size != sizeof(s_own) || !bd_own_valid(&s_own)) memset(&s_own, 0, sizeof(s_own));
+    }
+    const bd_own_t *news = &s_inbox.names;
+    __asm__ volatile("" : "+r"(news));                         // not the zeros that the compiler sees
+    if (!s_storage_ok || !bd_own_merge(&s_own, news, &s_loaded)) return;
+    esp_err_t e = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h);
+    if (e == ESP_OK) {
+        // The record first: if the power fails in between, the names are merged again next time.
+        e = nvs_set_blob(h, NVS_KEY, &s_loaded, sizeof(s_loaded));
+        if (e == ESP_OK) e = nvs_set_blob(h, NVS_KEY_NAMES, &s_own, sizeof(s_own));
+        if (e == ESP_OK) e = nvs_commit(h);
+        nvs_close(h);
+    }
+    ESP_LOGI(TAG, "Typed names taken over: %s", esp_err_to_name(e));
 }
 
 void bd_plat_save(const bd_save_t *save) {
@@ -334,7 +361,7 @@ static bool translate(const input_event_t *in, bd_key_t *key, bd_key_ev_t *event
 // rendering stays in the LVGL task.
 static void first_screen(void) {
     if (!bsp_lvgl_lock(5000)) return;
-    bd_ui_start(&s_loaded);
+    bd_ui_start(&s_loaded, &s_own);
     bsp_lvgl_unlock();
     vTaskDelay(pdMS_TO_TICKS(150));                            // let it draw before the light
     bsp_display_backlight(BRIGHT_PERCENT);
@@ -397,6 +424,7 @@ void app_main(void) {
         key_guard_arm(&s_key_guard, esp_timer_get_time(), KEY_GUARD_MAX_US);
     }
     storage_load(&s_loaded);
+    names_load();
     bd_net_init();
 
     bsp_i2c_init();

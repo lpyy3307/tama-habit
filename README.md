@@ -23,6 +23,8 @@ buttons, 240 x 320 screen).
 - **Four rooms.** Up walks to the next one, and OK plays there: ball, dance or a hello in the living
   room, a snack or soup in the kitchen, a bath or clean teeth in the bathroom, a story or a nap in the
   bedroom.
+- **Four languages.** English, 简体中文, 繁體中文 and 日本語, chosen at the first start or in the menu.
+- **Your own names.** Type them on the website, in any of these languages; they travel with Install or Update.
 - **Presents.** Three for every monster, on days nobody knows in advance: 24 hats, glasses, scarves
   and more.
 - **Marble jar.** Every tick drops a marble in the colour of the monster it fed.
@@ -79,7 +81,10 @@ tools/make_site.sh                             # puts the website together in do
 
 - `main/bd_core.*` rules, calendar and growth; `main/bd_pet.*` the monster at home, rooms and games
 - `main/bd_habit.*` the sixteen habits and their words
+- `tools/lang/words.txt` every text in the four languages; `tools/lang/words.py` makes `main/assets/bd_words.c` and the
+  Chinese and Japanese fonts from it, also `site/fonts/names.bin` for typed names, and `main/bd_lang.*` looks them up
 - `main/bd_ui.*` screens, drawn on 120 x 160 dots; `main/bd_pixels.*` makes each dot 2 x 2 pixels
+- `main/bd_own.*` names typed on the website; `site/names.js` puts them into the app file, `sim/names_test.mjs` checks it
 - `main/bd_net.*`, `main/bd_portal.*` Wi-Fi clock and phone set-up; `main/bd_backup.*` the QR record
 - `tools/art/` draws every monster, room and thing in code and generates `main/assets/`
 - `site/` the website; the donation settings are in `site/config.js`

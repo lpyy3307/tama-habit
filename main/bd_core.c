@@ -23,14 +23,14 @@ const char *const BD_THINGS[BD_ITEMS] = {
     "Bandana", "Pearl necklace", "Big bell", "Rainbow tie",
 };
 const char *const BD_CLUES[BD_MONSTERS] = {
-    "I hide snacks in my cheeks. Who am I?",
-    "I purr when I'm happy. Who am I?",
-    "I hop on big back feet. Who am I?",
-    "My breath is very warm. Who am I?",
-    "I float on my back to eat. Who am I?",
-    "I have a big bushy tail. Who am I?",
-    "I munch bamboo all day. Who am I?",
-    "I can grow back my legs! Who am I?",
+    "It hides snacks in its cheeks. Who is it?",
+    "It purrs when it is happy. Who is it?",
+    "It hops on big back feet. Who is it?",
+    "Its breath is very warm. Who is it?",
+    "It floats on its back to eat. Who is it?",
+    "It has a big bushy tail. Who is it?",
+    "It munches bamboo all day. Who is it?",
+    "It can grow back its legs! Who is it?",
 };
 const char *const BD_MONTHS[12] = {
     "January", "February", "March", "April", "May", "June",
@@ -96,6 +96,16 @@ int32_t bd_add_months(int32_t day, int months) {
 _Static_assert(sizeof(bd_save_t) == 544 && offsetof(bd_save_t, last_seen) == 24 &&
                offsetof(bd_save_t, read) == 32, "bd_save_t layout changed");
 
+uint32_t bd_crc32(const void *data, int n) {
+    const uint8_t *p = data;
+    uint32_t crc = 0xFFFFFFFFu;
+    while (n--) {
+        crc ^= *p++;
+        for (int i = 0; i < 8; i++) crc = crc >> 1 ^ (crc & 1 ? 0xEDB88320u : 0);
+    }
+    return ~crc;
+}
+
 void bd_save_init(bd_save_t *s) {
     memset(s, 0, sizeof(*s));
     s->version = BD_SAVE_VERSION;
@@ -104,11 +114,11 @@ void bd_save_init(bd_save_t *s) {
 }
 
 bool bd_save_valid(const bd_save_t *s) {
-    if (s->version != BD_SAVE_VERSION || s->spare || s->best_level > BD_LEVELS ||
+    if (s->version != BD_SAVE_VERSION || s->lang > BD_LANG_MAX || s->best_level > BD_LEVELS ||
         s->picked > BD_MONSTERS || s->last_seen < 0) return false;
     unsigned seen = 0;
     for (int i = 0; i < BD_MONSTERS; i++) {
-        if (s->name[i] != BD_NAME_UNSET && s->name[i] >= BD_NAME_COUNT) return false;
+        if (s->name[i] != BD_NAME_UNSET && s->name[i] > BD_NAME_OWN) return false;
         if (i >= s->picked) continue;
         if (s->species[i] >= BD_MONSTERS || (seen >> s->species[i] & 1)) return false;
         seen |= 1u << s->species[i];

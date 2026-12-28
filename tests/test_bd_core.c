@@ -1,5 +1,6 @@
 // Host test for the Tama Habit rules (main/bd_core.c).
 #include "bd_backup.h"
+#include "bd_lang.h"
 #include "bd_core.h"
 
 #include <assert.h>
@@ -51,7 +52,7 @@ static void test_record(void) {
     assert(bd_can_edit(today, today) && bd_can_edit(today - 6, today));
     assert(!bd_can_edit(today - 7, today) && !bd_can_edit(today + 1, today));
 
-    s.name[7] = BD_NAME_COUNT;
+    s.name[7] = BD_NAME_OWN + 1;
     assert(!bd_save_valid(&s));
     s.name[7] = 0;
     s.best_level = BD_LEVELS + 1;
@@ -124,12 +125,87 @@ static void test_clock(void) {
     assert(bd_guess_clock(&s, t + 99, 0) == t + 99);    // running clock wins
 }
 
+static bd_own_t typed;                                    // names that come with a backup code
+
+static void type_name(bd_own_t *own, int species, const char *name) {
+    own->of[species].len = (uint8_t)strlen(name);
+    strcpy(own->of[species].text, name);
+}
+
+static void test_typed_names(void) {
+    static bd_own_t mine, news, none;
+    char text[BD_BACKUP_MAX_TEXT];
+    bd_save_t s, back;
+    bd_save_init(&s);
+    assert(bd_pick_egg(&s, 5) && bd_pick_egg(&s, 2) && bd_pick_egg(&s, 7));
+    s.name[0] = 3;
+    s.name[1] = 4;                                        // the third is still an egg
+    assert(!bd_own_merge(&mine, &none, &s) && !bd_own_valid(&none));     // an app file without names
+
+    news.id = 77;
+    type_name(&news, 5, "Star");
+    type_name(&news, 7, "Zoé");
+    type_name(&news, 0, "Later");
+    bd_own_seal(&news);
+    assert(bd_own_valid(&news) && bd_own_merge(&mine, &news, &s) && bd_own_valid(&mine));
+    assert(s.name[0] == BD_NAME_OWN && s.name[1] == 4 && s.name[2] == BD_NAME_UNSET && bd_save_valid(&s));
+    assert(!strcmp(bd_own_text(&mine, 5), "Star") && !strcmp(bd_own_text(&mine, 0), "Later") && !bd_own_text(&mine, 2));
+    assert(!bd_own_text(&mine, 7) && !bd_own_text(NULL, 5));             // no dots for the last letter
+    s.name[0] = 1;                                        // another name chosen on the device stays
+    assert(!bd_own_merge(&mine, &news, &s) && s.name[0] == 1);
+    news.id = 78;                                         // the next installation: only what was typed changes
+    memset(news.of, 0, sizeof(news.of));
+    type_name(&news, 7, "Zoé");
+    news.of[7].glyph[0] = (bd_own_glyph_t){ .code = 0xE9, .advance = 6 };
+    bd_own_seal(&news);
+    assert(bd_own_merge(&mine, &news, &s) && !strcmp(bd_own_text(&mine, 7), "Zoé") && !strcmp(bd_own_text(&mine, 5), "Star"));
+
+    s.name[0] = s.name[2] = BD_NAME_OWN;
+    const int len = bd_backup_encode(&s, &mine, text);
+    assert(!strncmp(text, "BOOKMONSTERS3.", 14) && bd_backup_decode(text, &back, &typed) && !memcmp(&s, &back, sizeof(s)));
+    assert(!strcmp(typed.of[5].text, "Star") && !strcmp(typed.of[7].text, "Zoé") && !typed.of[0].len);
+    memset(&back, 0x5A, sizeof(back));
+    const bd_save_t before = back;
+    for (int i = 0; i < len - 1; i++) {
+        const char c = text[i];
+        text[i] = c == 'A' ? 'B' : 'A';
+        assert(!bd_backup_decode(text, &back, &typed));
+        text[i] = c;
+    }
+    assert(!memcmp(&before, &back, sizeof(back)));
+
+    // Damaged or impossible names are refused.
+    static const char *const BAD[] = { "123456789", "a\nb", "\xC3", "\xF0\x9F\x90\xB1" };
+    for (int i = 0; i < 4; i++) {
+        type_name(&news, 1, BAD[i]);
+        bd_own_seal(&news);
+        assert(!bd_own_valid(&news));
+    }
+    type_name(&news, 1, "Fine");
+    bd_own_seal(&news);
+    assert(bd_own_valid(&news));
+    ((uint8_t *)&news)[900] ^= 1;
+    assert(!bd_own_valid(&news));
+
+    // The longest code there can be fits its buffer.
+    memset(s.read, 0xFF, sizeof(s.read));
+    bd_save_init(&back);
+    memcpy(back.read, s.read, sizeof(s.read));
+    for (int i = 0; i < BD_MONSTERS; i++) {
+        assert(bd_pick_egg(&back, i));
+        back.name[i] = BD_NAME_OWN;
+        type_name(&mine, i, "龍龍龍龍龍龍龍龍");
+    }
+    assert(bd_backup_encode(&back, &mine, text) < (int)sizeof(text));
+    assert(bd_backup_decode(text, &s, &typed) && !memcmp(&s, &back, sizeof(s)) && typed.of[7].len == 24);
+}
+
 static void test_backup(void) {
     char text[BD_BACKUP_MAX_TEXT], longer[BD_BACKUP_MAX_TEXT * 2 + 64];
     bd_save_t s, back;
     bd_save_init(&s);
-    int len = bd_backup_encode(&s, text);                 // an empty record is a valid backup
-    assert(len == (int)strlen(text) && bd_backup_decode(text, &back) && !memcmp(&s, &back, sizeof(s)));
+    int len = bd_backup_encode(&s, NULL, text);                 // an empty record is a valid backup
+    assert(len == (int)strlen(text) && bd_backup_decode(text, &back, &typed) && !memcmp(&s, &back, sizeof(s)));
 
     // Every first year stays small enough for 4 px dots on the screen (180 bytes, version 9).
     const int32_t day = bd_day_from_date(2026, 12, 23);
@@ -142,14 +218,14 @@ static void test_backup(void) {
     bd_set_seed(&s, 4711);
     for (int i = 0; i < 9; i++) bd_open_gift(&s);
     bd_undress(&s, 1);
-    len = bd_backup_encode(&s, text);
-    assert(len <= 180 && bd_backup_decode(text, &back) && !memcmp(&s, &back, sizeof(s)));
+    len = bd_backup_encode(&s, NULL, text);
+    assert(len <= 180 && bd_backup_decode(text, &back, &typed) && !memcmp(&s, &back, sizeof(s)));
 
     // Copied out of a message: text around it and a line break in every place.
     for (int i = 12; i < len; i++) {
         snprintf(longer, sizeof(longer), "Backup: %.*s\r\n %s thanks", i, text, text + i);
         memset(&back, 0, sizeof(back));
-        assert(bd_backup_decode(longer, &back) && !memcmp(&s, &back, sizeof(s)));
+        assert(bd_backup_decode(longer, &back, &typed) && !memcmp(&s, &back, sizeof(s)));
     }
     // Any wrong or missing character is refused and the target stays untouched.
     memset(&back, 0x5A, sizeof(back));
@@ -158,17 +234,17 @@ static void test_backup(void) {
         const char c = text[i];
         text[i] = c == 'A' ? 'B' : 'A';
         const bool padding = i == len - 1;                // its last bits carry nothing
-        assert(padding || !bd_backup_decode(text, &back));
+        assert(padding || !bd_backup_decode(text, &back, &typed));
         text[i] = 0;
-        assert(!bd_backup_decode(text, &back));
+        assert(!bd_backup_decode(text, &back, &typed));
         text[i] = c;
     }
-    assert(!memcmp(&before, &back, sizeof(back)) && !bd_backup_decode("", &back));
+    assert(!memcmp(&before, &back, sizeof(back)) && !bd_backup_decode("", &back, &typed));
 
     memset(s.read, 0xFF, sizeof(s.read));                 // eleven years without a gap
-    len = bd_backup_encode(&s, text);
+    len = bd_backup_encode(&s, NULL, text);
     assert(len < (int)sizeof(text) && len <= 779);        // version 22: still 2 px dots
-    assert(bd_backup_decode(text, &back) && !memcmp(&s, &back, sizeof(s)));
+    assert(bd_backup_decode(text, &back, &typed) && !memcmp(&s, &back, sizeof(s)));
 }
 
 static void test_presents(void) {
@@ -229,10 +305,32 @@ static void test_presents(void) {
 }
 
 // A photo taken with the first version of the app still brings everything back.
+// The language travels with the record; the first versions knew only English and left it at 0.
+static void test_language(void) {
+    char text[BD_BACKUP_MAX_TEXT];
+    bd_save_t s, back;
+    bd_save_init(&s);
+    assert(s.lang == 0 && BD_LANG_MAX == BD_LANGS);
+    for (unsigned lang = 0; lang < 8; lang++) {
+        s.lang = lang & 7;
+        assert(bd_save_valid(&s) == (lang <= BD_LANG_MAX));
+        bd_backup_encode(&s, NULL, text);
+        assert(bd_backup_decode(text, &back, &typed) == (lang <= BD_LANG_MAX));
+        assert(lang > BD_LANG_MAX || !memcmp(&s, &back, sizeof(s)));
+    }
+    for (int i = 1; i < bd_word_count; i++) assert(strcmp(bd_words[i - 1].en, bd_words[i].en) < 0);
+    for (int i = 0; i < bd_word_count; i++) for (int lang = 0; lang < BD_LANGS; lang++) {
+        bd_lang_set((bd_lang_t)lang);
+        assert(!strcmp(bd_tr(bd_words[i].en), lang ? bd_words[i].in[lang - 1] : bd_words[i].en));
+    }
+    assert(!strcmp(bd_tr("12/23"), "12/23") && !strcmp(bd_tr(""), "") && !strcmp(bd_tr("~"), "~"));
+    bd_lang_set(BD_LANG_EN);
+}
+
 static void test_old_backup(void) {
     static const char OLD[] = "BOOKMONSTERS1.AgEBAQQAAAAAAAAAAv________8wGixrLAABAB9viECV";
     bd_save_t s;
-    assert(bd_backup_decode(OLD, &s) && bd_total(&s) == 5 && s.picked == 1 && s.species[0] == 4);
+    assert(bd_backup_decode(OLD, &s, &typed) && bd_total(&s) == 5 && s.picked == 1 && s.species[0] == 4);
     assert(s.name[0] == 2 && s.best_level == 1 && bd_gifts(&s) == 0 && s.last_seen == 1798052400);
     assert(bd_is_read(&s, bd_day_from_date(2026, 12, 19)) && bd_is_read(&s, bd_day_from_date(2026, 12, 23)));
 }
@@ -240,12 +338,14 @@ static void test_old_backup(void) {
 int main(void) {
     test_presents();
     test_old_backup();
+    test_language();
     test_calendar();
     test_record();
     test_levels();
     test_monsters();
     test_clock();
     test_backup();
+    test_typed_names();
     puts("bd_core: PASS");
     return 0;
 }

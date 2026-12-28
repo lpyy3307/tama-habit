@@ -35,14 +35,16 @@ static void test_alone(bd_form_t form, bd_room_t room, bool sleepy, bool hungry)
         bd_pet_tick(&p);
         check(&p);
         assert(p.cue == BD_CUE_NONE && p.room == room);
+        if (form == BD_EGG) assert(!p.talk && p.draw_y == p.y);
         jump = x > p.draw_x ? x - p.draw_x : p.draw_x - x;
         assert(jump <= 6);                                    // it moves, it never teleports
         if (p.x < left) left = p.x;
         if (p.x > right) right = p.x;
     }
-    assert(left < LO + 8 && right > HI - 8);                  // uses the whole room
     const bool pet = form != BD_EGG, living = room == BD_ROOM_LIVING, bed = room == BD_ROOM_BED;
-    assert(seen[BD_ACT_WALK] > 50 && seen[BD_ACT_JUMP] > 20);
+    if (pet) assert(left < LO + 8 && right > HI - 8);         // uses the whole room
+    else assert(left == right && left == (LO + HI) / 2);      // an egg has no legs
+    assert(pet ? seen[BD_ACT_WALK] > 50 && seen[BD_ACT_JUMP] > 20 : !seen[BD_ACT_WALK] && !seen[BD_ACT_JUMP]);
     assert(!!seen[BD_ACT_WOBBLE] == !pet && !!seen[BD_ACT_WAVE] == pet);
     assert(!!seen[BD_ACT_READ] == (pet && (living || bed)));
     assert(!!seen[BD_ACT_NAP] == (pet && (bed || (living && sleepy))));
@@ -92,7 +94,7 @@ static unsigned test_games(bd_form_t form, bd_room_t room) {
         kinds++;
         all |= 1u << a;
     }
-    assert(kinds >= 3);
+    assert(kinds >= (form == BD_EGG ? 2 : 3));
     return all;
 }
 
@@ -103,9 +105,9 @@ int main(void) {
             for (int k = 0; k < 4; k++) test_alone((bd_form_t)form, (bd_room_t)room, k & 1, k & 2);
             all |= test_games((bd_form_t)form, (bd_room_t)room);
         }
-        // Between them the rooms offer every game; an egg cannot eat, brush or head a ball.
+        // Between them the rooms offer every game; an egg is only touched, patted or tucked in.
         if (form != BD_EGG) for (int a = BD_ACT_FIRST_GAME; a < BD_ACT_COUNT; a++) assert(all & 1u << a);
-        else assert(!(all & (1u << BD_ACT_FEED | 1u << BD_ACT_BALL | 1u << BD_ACT_BRUSH | 1u << BD_ACT_COOK | 1u << BD_ACT_STORY)));
+        else assert(all == (1u << BD_ACT_POKE | 1u << BD_ACT_PAT | 1u << BD_ACT_TUCK));
     }
     puts("bd_pet: PASS");
     return 0;

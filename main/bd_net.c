@@ -4,6 +4,7 @@
 // brings Wi-Fi up, does the job, takes everything down again and frees the memory. The network
 // password is never logged, and it is saved only after it has worked.
 #include "bd_net.h"
+#include "bd_lang.h"
 #include "bd_portal.h"
 
 #include "bsp_display.h"
@@ -218,7 +219,7 @@ static void run_sync(void) {
 
 // ------------------------------------------------------------------------------- phone set-up
 
-#define PAGE_HEAD "<!doctype html><html lang=en><meta charset=utf-8>" \
+#define PAGE_HEAD "<meta charset=utf-8>" \
     "<meta name=viewport content='width=device-width,initial-scale=1'><title>Tama Habit</title>" \
     "<style>body{font:18px/1.45 system-ui,sans-serif;background:#FFF8E7;color:#22384F;max-width:26em;" \
     "margin:0 auto;padding:24px 18px}h1{font-size:26px;margin:0 0 6px}label{display:block;margin:18px 0 4px;" \
@@ -226,14 +227,20 @@ static void run_sync(void) {
     "border:2px solid #22384F;border-radius:12px;background:#fff;color:#22384F}button{margin-top:24px;" \
     "background:#FFC93C;font-weight:700}small{color:#526879}</style>"
 
+// Sends the pieces of a page one after the other; the last one is NULL.
+static esp_err_t send_parts(httpd_req_t *r, const char *const *part) {
+    esp_err_t e = ESP_OK;
+    for (; *part && e == ESP_OK; part++) e = httpd_resp_sendstr_chunk(r, *part);
+    return e;
+}
+
 static esp_err_t show_page(httpd_req_t *r) {
-    static const char *const FORM =
-        PAGE_HEAD "<h1>Set the clock</h1><p>Tama Habit uses your home Wi-Fi for a few seconds to "
-        "get the date and time (GMT+8). Nothing else is sent.</p><form method=post action=/join>"
-        "<label for=s>Home Wi-Fi</label><select id=s name=ssid>";
     httpd_resp_set_type(r, "text/html; charset=utf-8");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
-    esp_err_t e = httpd_resp_sendstr_chunk(r, FORM);
+    esp_err_t e = send_parts(r, (const char *const[]){
+        "<!doctype html><html lang=", bd_lang_code(), ">" PAGE_HEAD "<h1>", bd_tr("Set the clock"), "</h1><p>",
+        bd_tr("Tama Habit uses your home Wi-Fi for a few seconds to get the date and time (GMT+8). Nothing else is sent."),
+        "</p><form method=post action=/join><label for=s>", bd_tr("Home Wi-Fi"), "</label><select id=s name=ssid>", NULL });
     for (int i = 0; i < s_found_count && e == ESP_OK; i++) {
         char name[33 * 6], option[2 * sizeof(name) + 40];
         if (!bd_html_escape(s_found[i], name, sizeof(name))) continue;
@@ -241,12 +248,12 @@ static esp_err_t show_page(httpd_req_t *r) {
         e = httpd_resp_sendstr_chunk(r, option);
     }
     if (e == ESP_OK) {
-        e = httpd_resp_sendstr_chunk(r,
-            "</select><small>Only 2.4 GHz networks are listed.</small>"
-            "<label for=o>Not in the list? Type its name</label><input id=o name=other maxlength=32 "
-            "autocapitalize=none autocorrect=off><label for=p>Wi-Fi password</label>"
-            "<input id=p name=pass type=password maxlength=64 autocapitalize=none autocorrect=off>"
-            "<button>Connect</button></form>");
+        e = send_parts(r, (const char *const[]){
+            "</select><small>", bd_tr("Only 2.4 GHz networks are listed."), "</small><label for=o>",
+            bd_tr("Not in the list? Type its name"), "</label><input id=o name=other maxlength=32 "
+            "autocapitalize=none autocorrect=off><label for=p>", bd_tr("Wi-Fi password"), "</label>"
+            "<input id=p name=pass type=password maxlength=64 autocapitalize=none autocorrect=off><button>",
+            bd_tr("Connect"), "</button></form>", NULL });
     }
     if (e == ESP_OK) e = httpd_resp_sendstr_chunk(r, NULL);
     return e;
@@ -283,12 +290,15 @@ static esp_err_t on_join(httpd_req_t *r) {
     const bool good = ssid > 0 && (pass == 0 || (pass >= 8 && pass <= 64));
     httpd_resp_set_type(r, "text/html; charset=utf-8");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
-    const esp_err_t e = httpd_resp_sendstr(r, good
-        ? PAGE_HEAD "<h1>Now look at the device</h1><p>It shows whether the clock is right. This phone goes "
-          "back to its own network by itself.</p><p>If the device says try again: <a href='" PAGE_URL "'>back "
-          "to the form</a>.</p>"
-        : PAGE_HEAD "<h1>Please check</h1><p>Choose a network. Its password has at least 8 characters.</p>"
-          "<p><a href='" PAGE_URL "'>Back to the form</a></p>");
+    esp_err_t e = send_parts(r, good ? (const char *const[]){
+        "<!doctype html><html lang=", bd_lang_code(), ">" PAGE_HEAD "<h1>", bd_tr("Now look at the device"), "</h1><p>",
+        bd_tr("It shows whether the clock is right. This phone goes back to its own network by itself."), "</p><p>",
+        bd_tr("If the device says try again:"), " <a href='" PAGE_URL "'>", bd_tr("Back to the form"), "</a></p>", NULL }
+      : (const char *const[]){
+        "<!doctype html><html lang=", bd_lang_code(), ">" PAGE_HEAD "<h1>", bd_tr("Please check"), "</h1><p>",
+        bd_tr("Choose a network. Its password has at least 8 characters."),
+        "</p><p><a href='" PAGE_URL "'>", bd_tr("Back to the form"), "</a></p>", NULL });
+    if (e == ESP_OK) e = httpd_resp_sendstr_chunk(r, NULL);
     if (good && !s_submitted) {
         s_entered = n;
         s_submitted = true;

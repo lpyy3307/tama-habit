@@ -3,6 +3,8 @@ idf_component_register(
          "bd_core.c"
          "bd_backup.c"
          "bd_habit.c"
+         "bd_lang.c"
+         "bd_own.c"
          "bd_ui.c"
          "bd_pet.c"
          "bd_pixels.c"
@@ -24,6 +26,10 @@ idf_component_register(
          "assets/bd_font_bold.c"
          "assets/bd_font_big.c"
          "assets/bd_font_huge.c"
+         "assets/bd_font_hans.c"
+         "assets/bd_font_hant.c"
+         "assets/bd_font_ja.c"
+         "assets/bd_words.c"
     INCLUDE_DIRS "."
     REQUIRES bsp esp_driver_usb_serial_jtag esp_hw_support esp_timer nvs_flash
              esp_event esp_http_server esp_netif esp_wifi lwip

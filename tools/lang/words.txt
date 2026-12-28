@@ -1,0 +1,584 @@
+# The words of the app: English | Simplified Chinese | Japanese | Traditional Chinese (Hong Kong).
+# English is what the C code says. `python3 tools/lang/words.py` turns this file into main/assets/bd_words.c and
+# the glyphs into main/assets/bd_font_*.c; it stops when a sentence of the C code is missing here.
+# -- home
+Yum! See you tomorrow!|好吃！明天见！|おいしい！また明日ね！|好吃！明天見！
+Again tomorrow?|明天再来好吗？|明日もくる？|明天再來好嗎？
+Hee hee, that tickles!|嘻嘻，好痒呀！|えへへ、くすぐったい！|嘻嘻，好癢呀！
+You are my hero!|你是我的英雄！|きみはヒーローだ！|你是我的英雄！
+Best part of my day!|今天最开心的事！|今日いちばん楽しい！|今天最開心的事！
+Squeak! Snack for two?|吱吱！一起吃零食？|チュウ！おやつ半分こ？|吱吱！一起吃零食？
+Purr... one more cuddle?|呼噜……再抱一下？|ゴロゴロ…もう一回だっこ？|呼嚕……再抱一下？
+Hop hop! You found me!|蹦蹦！被你找到啦！|ピョンピョン！見つかった！|蹦蹦！被你找到啦！
+Rawr! That means hello!|嗷呜！就是你好！|ガオー！こんにちはだよ！|嗷嗚！就是你好！
+Splash! Hold my paw?|哗啦！牵牵手？|パシャ！手をつなぐ？|嘩啦！牽牽手？
+Yip yip! Let's be heroes!|嗷嗷！一起当英雄！|コンコン！ヒーローになろう！|嗷嗷！一起當英雄！
+Munch munch... hello you!|嚼嚼……你好呀！|もぐもぐ…やあ！|嚼嚼……你好呀！
+Blub! Bubble hug!|咕噜！泡泡抱抱！|ぶくぶく！あわでぎゅっ！|咕嚕！泡泡抱抱！
+Yum yum yum!|真香真香！|おいしいな！|真香真香！
+Crunch! Thank you!|咔嚓！谢谢你！|カリッ！ありがとう！|咔嚓！謝謝你！
+My favourite snack!|我最爱的零食！|大すきなおやつ！|我最愛的零食！
+More, please!|还想再吃！|もっとちょうだい！|還想再吃！
+Hey! Hee hee!|哎呀！嘻嘻！|わあ！えへへ！|哎呀！嘻嘻！
+Boop! Got me!|嘟！被你点到啦！|ツン！やられた！|嘟！被你點到啦！
+That tickles!|好痒呀！|くすぐったい！|好癢呀！
+Eek! Do it again!|呀！再来一次！|きゃっ！もう一回！|呀！再來一次！
+Mmm, so nice...|嗯，真舒服……|うーん、いい気もち…|嗯，真舒服……
+I love head pats!|最喜欢摸摸头！|なでなで大すき！|最喜歡摸摸頭！
+Best friend ever!|你是我最好的朋友！|いちばんの友だち！|你是我最好的朋友！
+A little to the left...|往左一点点……|もうちょっと左…|往左一點點……
+Heads up!|看我顶球！|いくよー！|看我頂球！
+Look, I can do it!|看，我会啦！|見て、できたよ！|看，我會啦！
+Throw it again!|再扔一次！|もう一回なげて！|再扔一次！
+Dance with me!|和我跳舞吧！|いっしょにおどろう！|和我跳舞吧！
+La la la!|啦啦啦！|ラララ！|啦啦啦！
+This is my song!|这是我的歌！|ぼくの歌だよ！|這是我的歌！
+Shh... good part!|嘘，正精彩呢！|しーっ、いいところ！|噓，正精彩呢！
+Once upon a time...|很久很久以前……|むかしむかし…|很久很久以前……
+One more page...|再看一页……|あと一ページ…|再看一頁……
+What a story!|真好看的故事！|すてきなお話！|真好看的故事！
+Wait for me!|等等我！|まってー！|等等我！
+Hello, butterfly!|你好呀，蝴蝶！|こんにちは、ちょうちょ！|你好呀，蝴蝶！
+So pretty!|好漂亮！|きれいだね！|好漂亮！
+Stir, stir, stir!|搅一搅，搅一搅！|まぜまぜ、まぜまぜ！|攪一攪，攪一攪！
+Tasty soup!|汤真好喝！|おいしいスープ！|湯真好喝！
+Mmm, smells good!|嗯，好香呀！|うーん、いいにおい！|嗯，好香呀！
+Splish splash!|哗啦哗啦！|パシャパシャ！|嘩啦嘩啦！
+So many bubbles!|好多泡泡！|あわがいっぱい！|好多泡泡！
+Rub-a-dub-dub!|搓搓洗洗！|ごしごし、きれいに！|搓搓洗洗！
+Warm and cozy!|暖暖的真舒服！|ぽかぽかだね！|暖暖的真舒服！
+Up and down!|上上下下！|上と下をシャカシャカ！|上上下下！
+Round and round!|转呀转呀！|くるくるみがこう！|轉呀轉呀！
+Shiny teeth!|牙齿亮晶晶！|歯がピカピカ！|牙齒亮晶晶！
+Pop! Pop! Pop!|啪！啪！啪！|パチン！パチン！|啪！啪！啪！
+I'll get that one!|那个是我的！|あれをとるぞ！|那個是我的！
+Bubbles!|泡泡！|シャボン玉！|泡泡！
+Good night...|晚安……|おやすみ…|晚安……
+So sleepy...|好困呀……|ねむいなあ…|好睏呀……
+Sweet dreams!|做个好梦！|いいゆめを！|做個好夢！
+Our living room!|我们的客厅！|みんなのリビング！|我們的客廳！
+So many books!|好多书呀！|本がいっぱい！|好多書呀！
+Let's play here!|在这里玩吧！|ここであそぼう！|在這裏玩吧！
+What's cooking?|今天煮什么？|今日のごはんは？|今天煮什麼？
+Something smells good!|好香的味道！|いいにおいがする！|好香的味道！
+My tummy rumbles!|肚子咕咕叫！|おなかがグーグー！|肚子咕咕叫！
+Bubble time!|泡泡时间到！|あわあわタイム！|泡泡時間到！
+Squeaky clean!|洗得真干净！|ピカピカだね！|洗得真乾淨！
+Hello, ducky!|你好，小黄鸭！|アヒルさん、やあ！|你好，小黃鴨！
+My cozy bed!|我舒服的小床！|ふかふかのベッド！|我舒服的小牀！
+One bedtime story?|讲个睡前故事？|おやすみの本、読む？|講個睡前故事？
+Yawn...|哈欠……|ふわあ…|哈欠……
+Zzz... dreaming...|呼呼……做梦呢……|グーグー…ゆめの中…|呼呼……做夢呢……
+You did it!|你做到了！|やったね！|你做到了！
+Munch! Thank you!|好吃！谢谢你！|もぐ！ありがとう！|好吃！謝謝你！
+Chomp! Great job!|啊呜！真棒！|パクッ！よくできた！|啊嗚！真棒！
+Your egg|你的蛋|きみのたまご|你的蛋
+Can't save!\nTell an adult.|没法保存！\n请告诉大人。|保存できません\n大人に言ってね|沒法保存！\n請告訴大人。
+Grown-up:\nset up the Wi-Fi!|请大人\n设置无线网络！|大人の人へ\nWi-Fiの設定を！|請大人\n設定無線網絡！
+You're back!\nI missed you!|你回来啦！\n我好想你！|おかえり！\nあいたかったよ！|你回來啦！\n我好想你！
+Done? Tick the calendar!|做完了？去日历打勾！|できた？カレンダーへ！|做完了？去日曆打勾！
+Play with me!|陪我玩|あそぼう！|陪我玩
+Yummy time!|吃点东西|ごはんだよ|吃點東西
+Splash time!|洗澡啦|おふろだよ|洗澡啦
+Cuddle time!|抱一抱|ぎゅっとして|抱一抱
+Pat the egg|摸摸蛋|なでなで|摸摸蛋
+Hold|长按|長押し|長按
+for collection|看图鉴|でずかん|看圖鑑
+Room|房间|へや|房間
+Calendar|日历|こよみ|日曆
+%d days done|完成了%d天|%d日できた|完成了%d天
+%d day done|完成了%d天|%d日できた|完成了%d天
+%d super pal|%d个超级伙伴|スーパー%dひき|%d個超級夥伴
+%d super pals|%d个超级伙伴|スーパー%dひき|%d個超級夥伴
+hatches in %d day|再%d天孵化|ふか：あと%d日|再%d天孵化
+hatches in %d days|再%d天孵化|ふか：あと%d日|再%d天孵化
+%d day till I grow|再%d天长大|あと%d日で成長|再%d天長大
+%d days till I grow|再%d天长大|あと%d日で成長|再%d天長大
+# -- calendar and jar
+Checking the date...|正在核对日期…|日にちを確認中…|正在核對日期…
+again to remove|再按一次取消|もう一回で消す|再按一次取消
+take tick away|取消打勾|チェックを消す|取消打勾
+add a tick|补一个勾|チェックする|補一個勾
+Not here yet!|还没到这天！|まだ先の日だよ！|還沒到這天！
+Hold: change month|长按：换月份|長押し：月をかえる|長按：換月份
+Jar  |罐子 |ビン|罐子 
+Hold OK: back|长按OK返回|長押し：戻る|長按OK返回
+Day %d done!|第%d天完成！|%d日目できた！|第%d天完成！
+A marble for today!|今天的弹珠！|今日のビー玉！|今天的彈珠！
+My marble jar|我的弹珠罐|ビー玉のビン|我的彈珠罐
+%d marble|%d颗弹珠|ビー玉%dこ|%d顆彈珠
+%d marbles|%d颗弹珠|ビー玉%dこ|%d顆彈珠
+The jar is full!|罐子满啦！|ビンがいっぱい！|罐子滿啦！
+Jar %d is full!|第%d罐满啦！|%dこ目がいっぱい！|第%d罐滿啦！
+%d more to fill jar %d|再%d颗装满第%d罐|あと%dこで%dこ目|再%d顆裝滿第%d罐
+%d more to fill the jar|再%d颗就装满|あと%dこでいっぱい|再%d顆就裝滿
+  OK: home|  OK：主页|  OK：家へ|  OK：主頁
+# -- growth, presents, reward
+The egg is moving!|蛋在动！|たまごが動いた！|蛋在動！
+Something happens...|要发生什么了…|何かがおきる…|要發生什麼了…
+Hello, little one!|你好，小宝贝！|はじめまして！|你好，小寶貝！
+Look who has grown!|看，长大啦！|大きくなったね！|看，長大啦！
+Super power up!|超级变身！|スーパーパワー！|超級變身！
+It is a baby|出壳啦！它是|生まれたよ！|出殼啦！它是
+%s is now a big|%s长成了大大的|%sが成長した|%s長成了大大的
+%s is now a super|%s变成了超级|%sがスーパーに|%s變成了超級
+Hooray!|太棒了！|やったー！|太棒了！
+A surprise!|有惊喜！|サプライズ！|有驚喜！
+Something for you both|送给你们俩|ふたりへのプレゼント|送給你們倆
+A present for %s|送给%s的礼物|%sにプレゼント|送給%s的禮物
+Open it!|打开看看|あけてみる|打開看看
+For when\nit hatches!|等它出壳\n再戴！|生まれたら\nつけよう！|等它出殼\n再戴！
+Surprise\n%d of %d|惊喜\n%d / %d|サプライズ\n%d / %d|驚喜\n%d / %d
+How do\nI look?|我好看\n吗？|にあう\nかな？|我好看\n嗎？
+I love it!|好喜欢！|うれしい！|好喜歡！
+Great!|真棒！|いいね！|真棒！
+Crack! It felt that!|咔！它感觉到了！|ピキッ！聞こえた？|咔！它感覺到了！
+Two eyes! Who is it?|两只眼睛！是谁？|目が二つ！だれ？|兩隻眼睛！是誰？
+%d days in a row!|连续%d天！|%d日つづけて！|連續%d天！
+Talk about it:|聊一聊：|話してみよう：|聊一聊：
+%s asks:|%s问你：|%sのしつもん：|%s問你：
+I told someone!|我说完了|話したよ！|我説完了
+# -- names and collection
+What is my name?|我叫什么名字？|ぼくの名前は？|我叫什麼名字？
+more names|换个名字|ほかの名前|換個名字
+That's me!|就叫这个|これにする|就叫這個
+Pick your first egg!|选第一颗蛋！|さいしょのたまご！|選第一顆蛋！
+Pick a new egg!|选一颗新蛋！|新しいたまご！|選一顆新蛋！
+more eggs|看别的蛋|ほかのたまご|看別的蛋
+This one!|就选它|これにする|就選它
+Mystery egg|神秘的蛋|なぞのたまご|神秘的蛋
+Who is in there?|里面是谁呢？|中はだれかな？|裏面是誰呢？
+Super after %d days!|%d天练成超级！|%d日でスーパー！|%d天練成超級！
+Day %d of %d|第%d天，共%d天|%d日目／%d日|第%d天，共%d天
+%d more day|还要%d天|あと%d日|還要%d天
+%d more days|还要%d天|あと%d日|還要%d天
+Come back tomorrow|明天再来|また明日きてね|明天再來
+to pick this egg!|就能选这颗蛋！|でえらべるよ！|就能選這顆蛋！
+more monsters|看别的伙伴|ほかのなかま|看別的夥伴
+OK: back|OK：返回|OK：戻る|OK：返回
+My monsters|我的伙伴|ぼくのなかま|我的夥伴
+Hats|帽子|ぼうし|帽子
+Funny faces|搞怪脸|おもしろメガネ|搞怪臉
+Scarves and ties|围巾和领结|マフラーとタイ|圍巾和領結
+%d of 8 found|找到%d个，共8个|%d / 8 見つけた|找到%d個，共8個
+Keep going to find it|继续加油就能找到|つづけると見つかる|繼續加油就能找到
+OK: look closer|OK：仔细看看|OK：よく見る|OK：仔細看看
+OK: when will it come?|OK：什么时候来？|OK：いつ会える？|OK：什麼時候來？
+OK: take it off|OK：脱下来|OK：はずす|OK：脱下來
+OK: put it on|OK：戴上|OK：つける|OK：戴上
+next  Hold: page|长按翻页|長押し：ページ|長按翻頁
+%s, %s|%s，%s|%s、%s|%s，%s
+# -- clock, menu, language
+What time is it?|现在几点？|今、何時？|現在幾點？
+What day is it?|今天是几号？|今日は何日？|今天是幾號？
+%d am|上午%d点|午前%d時|上午%d點
+%d pm|下午%d点|午後%d時|下午%d點
+Yes, set it!|对，就这样|これでOK|對，就這樣
+Yes, today!|对，是今天|今日です|對，是今天
+Hold: 6 hours|长按：6小时|長押し：6時間|長按：6小時
+Hold: a month|长按：一个月|長押し：1か月|長按：一個月
+Menu|菜单|メニュー|選單
+Habit: %s|习惯：%s|習慣：%s|習慣：%s
+Name: %s|名字：%s|名前：%s|名字：%s
+still an egg|还是蛋|まだたまご|還是蛋
+Collection|图鉴|ずかん|圖鑑
+Sound: on|声音：开|音：オン|聲音：開
+Sound: off|声音：关|音：オフ|聲音：關
+Backup|备份|バックアップ|備份
+Wi-Fi clock: on|网络时钟：开|ネット時計：オン|網絡時鐘：開
+Wi-Fi clock: set up|设置网络时钟|ネット時計の設定|設定網絡時鐘
+Day and time|日期和时间|日づけと時こく|日期和時間
+Language: English|语言：简体中文|言語：日本語|語言：繁體中文
+Language|语言|言語|語言
+Back|返回|戻る|返回
+choose|选择|えらぶ|選擇
+OK to open|OK：打开|OK：ひらく|OK：打開
+OK to choose|OK：确定|OK：決定|OK：確定
+What earns a tick?|做什么可以打勾？|どの習慣にする？|做什麼可以打勾？
+%d of %d|%d / %d|%d / %d|%d / %d
+Keep this one|保持不变|このまま|保持不變
+Take this one|选这个|これにする|選這個
+# -- backup and Wi-Fi
+Take a photo!|拍张照片！|写真をとってね！|拍張照片！
+Please try again.|请再试一次。|もう一度ためしてね。|請再試一次。
+For a grown-up|请大人来设置|大人の人へ|請大人來設定
+Please try again|请再试一次|もう一度どうぞ|請再試一次
+Check the password|请检查密码|パスワードを確認|請檢查密碼
+No internet time|没有收到时间|時刻がとれません|沒有收到時間
+Scan with a phone:|用手机扫一扫：|スマホで読み取る：|用手機掃一掃：
+Password: %s|密码：%s|パスワード:%s|密碼：%s
+Then pick your Wi-Fi|再选家里的网络|家のWi-Fiをえらぶ|再選家裏的網絡
+at 192.168.4.1|网址 192.168.4.1|192.168.4.1 で|網址 192.168.4.1
+OK: stop|OK：停止|OK：やめる|OK：停止
+The clock is right!|时间对好啦！|時計が合ったよ！|時間對好啦！
+Now it sets itself.|以后会自动对时。|これからは自動！|以後會自動對時。
+No Wi-Fi|没有无线网络|Wi-Fiなし|沒有無線網絡
+Joining...|正在连接…|つないでいます…|正在連接…
+Starting Wi-Fi...|正在启动…|じゅんび中…|正在啟動…
+Switch off and on,\nthen try again.|关机再开机，\n然后重试。|電源を入れ直して\nもう一度どうぞ。|關機再開機，\n然後重試。
+Just a few seconds.|只要几秒钟。|少しだけまってね。|只要幾秒鐘。
+# -- names
+Mochi|麻糬|モチ|麻糬
+Pip|皮皮|ピピ|皮皮
+Luna|露娜|ルナ|露娜
+Biscuit|饼干|ビスケ|餅乾
+Ziggy|奇奇|ジギー|奇奇
+Coco|可可|ココ|可可
+Nova|诺诺|ノバ|諾諾
+Peanut|花生|ナッツ|花生
+Momo|桃桃|モモ|桃桃
+Ember|火火|ヒノ|火火
+Sunny|阳阳|サニー|陽陽
+Bubbles|泡泡|アワ|泡泡
+Pepper|胡椒|ペパー|胡椒
+Kiki|琪琪|キキ|琪琪
+Waffle|松饼|ワフル|鬆餅
+Star|星星|ホシ|星星
+Puff Hamster|泡芙仓鼠|パフハム|泡芙倉鼠
+Moon Cat|月亮猫|月ネコ|月亮貓
+Antler Bunny|鹿角兔|つのウサギ|鹿角兔
+Mint Dragon|薄荷龙|ミント竜|薄荷龍
+Wave Otter|海浪水獭|波ラッコ|海浪水獺
+Flame Fox|火焰狐|火のキツネ|火焰狐
+Leaf Panda|竹叶熊猫|ささパンダ|竹葉熊貓
+Fairy Axolotl|仙子六角龙|花ウーパー|仙子六角龍
+Party hat|派对帽|パーティーぼうし|派對帽
+Wizard hat|巫师帽|まほうのぼうし|巫師帽
+Top hat|高礼帽|シルクハット|高禮帽
+Straw hat|草帽|むぎわらぼうし|草帽
+Woolly hat|毛线帽|ニットぼうし|毛線帽
+Pirate hat|海盗帽|かいぞくぼうし|海盜帽
+Chef's hat|厨师帽|コックさんぼうし|廚師帽
+Graduation cap|毕业帽|そつぎょうぼうし|畢業帽
+Round glasses|圆眼镜|丸メガネ|圓眼鏡
+Sunglasses|太阳眼镜|サングラス|太陽眼鏡
+Star glasses|星星眼镜|星のメガネ|星星眼鏡
+Heart glasses|爱心眼镜|ハートのメガネ|愛心眼鏡
+Hero mask|英雄面罩|ヒーローマスク|英雄面罩
+Flying goggles|飞行护目镜|パイロットゴーグル|飛行護目鏡
+Clown nose|小丑鼻子|ピエロのはな|小丑鼻子
+Moustache|小胡子|ひげ|小鬍子
+Stripy scarf|条纹围巾|しましまマフラー|條紋圍巾
+Bow tie|蝴蝶结|ちょうネクタイ|蝴蝶結
+Gold medal|金牌|金メダル|金牌
+Flower chain|花环|花のネックレス|花環
+Bandana|三角巾|バンダナ|三角巾
+Pearl necklace|珍珠项链|パールネックレス|珍珠項鏈
+Big bell|大铃铛|大きなすず|大鈴鐺
+Rainbow tie|彩虹领带|にじのネクタイ|彩虹領帶
+It hides snacks in its cheeks. Who is it?|脸颊里藏着零食。\n它是谁？|ほっぺにおやつを\nかくすよ。\nだれかな？|臉頰裏藏着零食。\n它是誰？
+It purrs when it is happy. Who is it?|开心就呼噜呼噜。\n它是谁？|ゴロゴロ言うのは\nうれしい時だよ。\nだれかな？|開心就呼嚕呼嚕。\n它是誰？
+It hops on big back feet. Who is it?|大大的后脚会跳。\n它是谁？|大きな後ろ足で\nはねるよ。\nだれかな？|大大的後腳會跳。\n它是誰？
+Its breath is very warm. Who is it?|呼出的气热乎乎。\n它是谁？|はく息がとても\nあついよ。\nだれかな？|呼出的氣熱乎乎。\n它是誰？
+It floats on its back to eat. Who is it?|躺在水面上吃饭。\n它是谁？|あおむけになって\n水の上で食べるよ\nだれかな？|躺在水面上吃飯。\n它是誰？
+It has a big bushy tail. Who is it?|尾巴又大又蓬松。\n它是谁？|大きなしっぽが\nふさふさだよ。\nだれかな？|尾巴又大又蓬鬆。\n它是誰？
+It munches bamboo all day. Who is it?|整天都在啃竹子。\n它是谁？|一日中ずっと\n竹を食べるよ。\nだれかな？|整天都在啃竹子。\n它是誰？
+It can grow back its legs! Who is it?|断了腿也会再长！\n它是谁？|足がなくなっても\nまた生えるよ！\nだれかな？|斷了腿也會再長！\n它是誰？
+Monday|星期一|月曜日|星期一
+Tuesday|星期二|火曜日|星期二
+Wednesday|星期三|水曜日|星期三
+Thursday|星期四|木曜日|星期四
+Friday|星期五|金曜日|星期五
+Saturday|星期六|土曜日|星期六
+Sunday|星期日|日曜日|星期日
+# -- habits
+Reading|阅读|読書|閲讀
+Read a book or a story|读一本书或一个故事|本やお話を読む|讀一本書或一個故事
+I read today!|今天读了！|読んだよ！|今天讀了！
+Feed me a story?|讲个故事喂我吧？|お話を食べさせて？|講個故事餵我吧？
+What shall we read?|我们读什么呢？|何を読もうか？|我們讀什麼呢？
+Hungry for pages!|好想吃书页！|本が食べたいな！|好想吃書頁！
+I'm full of words!|满肚子都是词语！|ことばでおなかいっぱい！|滿肚子都是詞語！
+That story was tasty!|那个故事真美味！|おいしいお話だった！|那個故事真美味！
+I dreamed of books!|我梦见书了！|本のゆめを見たよ！|我夢見書了！
+Yum! Tasty story!|好吃！美味的故事！|おいしいお話！|好吃！美味的故事！
+Page by page, hooray!|一页一页，真棒！|一ページずつ！|一頁一頁，真棒！
+Super reader!|超级小书虫！|読書の名人！|超級小書蟲！
+What do you think will happen next?|你觉得接下来会发生什么？|つぎはどうなると思う？|你覺得接下來會發生什麼？
+Who was the main character? What are they like?|主角是谁？是个怎样的人？|主人公はだれ？どんな人？|主角是誰？是個怎樣的人？
+Did you find a new word? What does it mean?|有没有学到新词？是什么意思？|新しいことばはあった？どんな意味？|有沒有學到新詞？是什麼意思？
+What was the best part today?|今天最精彩的是哪里？|今日いちばんよかったところは？|今天最精彩的是哪裏？
+Which character would be your friend? Why?|你想和哪个角色做朋友？为什么？|友だちになりたいのはだれ？どうして？|你想和哪個角色做朋友？為什麼？
+How would you change the ending?|如果改结局，你会怎么改？|おわりを変えるなら、どうする？|如果改結局，你會怎麼改？
+Exercise|运动|運動|運動
+Move until your heart beats fast|动到心跳加快|むねがドキドキするまで動く|動到心跳加快
+I exercised!|今天运动了！|運動したよ！|今天運動了！
+Shall we move?|我们动一动吧？|体を動かそうか？|我們動一動吧？
+Ready, steady...?|预备，开始？|よーい、ドン？|預備，開始？
+Hungry for a jump!|好想跳一跳！|ジャンプしたいな！|好想跳一跳！
+My heart goes boom!|心跳怦怦怦！|むねがドキドキ！|心跳怦怦怦！
+So strong today!|今天真有力气！|今日は力もち！|今天真有力氣！
+We make a good team!|我们是好搭档！|ぼくらはいいチーム！|我們是好搭檔！
+Go, go, go!|冲呀冲呀！|ゴーゴーゴー！|衝呀衝呀！
+Muscle power up!|力气变大啦！|きん肉パワー！|力氣變大啦！
+Super sporty!|运动小健将！|スポーツの名人！|運動小健將！
+How did your body feel afterwards?|运动完身体感觉怎么样？|運動のあと、体はどんな感じ？|運動完身體感覺怎麼樣？
+Which move was the hardest?|哪个动作最难？|いちばんむずかしい動きは？|哪個動作最難？
+What can you do now that was hard before?|以前觉得难、现在会做的是什么？|前はむずかしくて、今できることは？|以前覺得難、現在會做的是什麼？
+Who would you like to play sports with?|你想和谁一起运动？|だれといっしょに運動したい？|你想和誰一起運動？
+What made it fun today?|今天哪里最好玩？|今日は何が楽しかった？|今天哪裏最好玩？
+Which sport would you like to try? Why?|想试试哪种运动？为什么？|やってみたいスポーツは？どうして？|想試試哪種運動？為什麼？
+Math|数学|算数|數學
+Do your math practice|做数学练习|算数の練習をする|做數學練習
+I did my math!|数学做完了！|算数したよ！|數學做完了！
+Any numbers for me?|有数字给我吃吗？|数字をちょうだい？|有數字給我吃嗎？
+One plus one is...?|一加一等于……？|1たす1は…？|一加一等於……？
+Hungry for sums!|好想吃算式！|計算が食べたいな！|好想吃算式！
+I'm full of numbers!|满肚子都是数字！|数字でおなかいっぱい！|滿肚子都是數字！
+You cracked it!|你解出来啦！|とけたね！|你解出來啦！
+Tasty plus signs!|加号真好吃！|たし算おいしい！|加號真好吃！
+Yum! Crunchy sums!|好吃！脆脆的算式！|カリカリの計算！|好吃！脆脆的算式！
+Number power up!|数字力量提升！|数字パワー！|數字力量提升！
+Super counter!|计算小能手！|計算の名人！|計算小能手！
+Which question was the trickiest?|哪一题最难？|いちばんむずかしい問題は？|哪一題最難？
+Can you teach me one thing you did?|能教我一道你做的题吗？|といた問題を一つ教えてくれる？|能教我一道你做的題嗎？
+Where did you see numbers today?|今天在哪里见过数字？|今日、どこで数字を見た？|今天在哪裏見過數字？
+How did you find the answer?|你是怎么算出答案的？|どうやって答えを出したの？|你是怎麼算出答案的？
+What do you do when you are stuck?|卡住的时候你会怎么做？|わからない時はどうする？|卡住的時候你會怎麼做？
+Can you make up a puzzle for us?|能给我们出一道题吗？|みんなに問題を出してくれる？|能給我們出一道題嗎？
+Homework|作业|宿題|功課
+Finish your homework|完成今天的作业|宿題をおわらせる|完成今天的功課
+Homework done!|作业写完了！|宿題おわり！|功課寫完了！
+Homework first?|先写作业吗？|まず宿題かな？|先寫功課嗎？
+What is in your bag?|书包里有什么？|カバンの中は何？|書包裏有什麼？
+Shall we start?|我们开始吧？|はじめようか？|我們開始吧？
+All done, hooray!|全部写完，太好了！|ぜんぶおわった！|全部寫完，太好了！
+Time to play now!|可以去玩啦！|さあ、あそぼう！|可以去玩啦！
+You worked hard!|你真努力！|よくがんばったね！|你真努力！
+Done and done!|全部搞定！|おわった、おわった！|全部搞定！
+Yum! Good work!|好吃！做得好！|おいしい！さすが！|好吃！做得好！
+Super worker!|超级小学霸！|がんばり屋さん！|超級小學霸！
+What did you learn today?|今天学到了什么？|今日は何を学んだ？|今天學到了什麼？
+Which part was easy? Which was hard?|哪里简单？哪里难？|かんたんなのは？むずかしいのは？|哪裏簡單？哪裏難？
+What would you like to know more about?|你还想多了解什么？|もっと知りたいことは？|你還想多瞭解什麼？
+What are you proud of today?|今天你为什么事自豪？|今日じまんできることは？|今天你為什麼事自豪？
+Who helped you, or who did you help?|谁帮了你？你帮了谁？|だれが助けてくれた？だれを助けた？|誰幫了你？你幫了誰？
+What will you do first tomorrow?|明天先做什么？|明日はまず何をする？|明天先做什麼？
+Music|音乐|音楽|音樂
+Practise your instrument or sing|练习乐器或唱歌|楽器の練習か歌|練習樂器或唱歌
+I practised!|今天练习了！|練習したよ！|今天練習了！
+Play me a tune?|给我弹一首吧？|一曲ひいてくれる？|給我彈一首吧？
+I can hear nothing!|什么都没听到呀！|何も聞こえないよ！|什麼都沒聽到呀！
+Hungry for music!|好想听音乐！|音楽が食べたいな！|好想聽音樂！
+What a lovely sound!|真好听的声音！|すてきな音！|真好聽的聲音！
+I still hear it!|还在耳边响呢！|まだ聞こえるよ！|還在耳邊響呢！
+Yum! Sweet music!|好吃！甜甜的音乐！|あまい音楽！|好吃！甜甜的音樂！
+Bravo! Encore!|好棒！再来一首！|アンコール！|好棒！再來一首！
+Super musician!|小小音乐家！|音楽の名人！|小小音樂家！
+Which part sounds best now?|现在哪一段最好听？|今いちばんきれいなところは？|現在哪一段最好聽？
+Which part do you want to make better?|哪一段还想练得更好？|もっと上手にしたいところは？|哪一段還想練得更好？
+How does this music make you feel?|这首音乐让你有什么感觉？|この曲はどんな気もちになる？|這首音樂讓你有什麼感覺？
+Who would you like to play it for?|你想演奏给谁听？|だれに聞かせたい？|你想演奏給誰聽？
+What did you do when it got difficult?|遇到难的地方你怎么做？|むずかしい時はどうした？|遇到難的地方你怎麼做？
+What piece would you love to learn?|你最想学哪首曲子？|ひいてみたい曲は？|你最想學哪首曲子？
+Languages|语言|外国語|語言
+Practise another language|练习另一种语言|外国語を練習する|練習另一種語言
+Teach me a word?|教我一个词好吗？|ことばを一つ教えて？|教我一個詞好嗎？
+How do you say hello?|“你好”怎么说？|「やあ」は何て言う？|「你好」怎麼説？
+Hungry for words!|好想吃词语！|ことばが食べたいな！|好想吃詞語！
+I know a new word!|我会一个新词了！|新しいことばだ！|我會一個新詞了！
+Hello! Hola! Ni hao!|哈啰！你好！|ハロー！ニーハオ！|哈囉！你好！
+We talk so well!|我们说得真好！|上手に話せたね！|我們説得真好！
+Yum! New words!|好吃！新词语！|新しいことば！|好吃！新詞語！
+Word power up!|词语力量提升！|ことばパワー！|詞語力量提升！
+Super speaker!|语言小达人！|ことばの名人！|語言小達人！
+Which new word do you like best?|你最喜欢哪个新词？|いちばんすきな新しいことばは？|你最喜歡哪個新詞？
+Can you say something about your day in it?|能用它说说你的一天吗？|それで今日のことを話せる？|能用它説説你的一天嗎？
+Which word is hard to say?|哪个词很难念？|言いにくいことばは？|哪個詞很難念？
+Who could you talk to in this language?|你可以和谁说这种语言？|このことばでだれと話せる？|你可以和誰説這種語言？
+What sounds funny in this language?|这种语言里什么听起来很有趣？|おもしろい音のことばは？|這種語言裏什麼聽起來很有趣？
+Where would you like to use it?|你想在哪里用它？|どこで使ってみたい？|你想在哪裏用它？
+Writing|写作|作文|寫作
+Write a few lines|写几句话|何行か書く|寫幾句話
+I wrote today!|今天写了！|書いたよ！|今天寫了！
+Write me a line?|给我写一句吧？|一行書いてくれる？|給我寫一句吧？
+Dear diary...?|亲爱的日记……？|今日の日記は…？|親愛的日記……？
+Hungry for letters!|好想吃文字！|文字が食べたいな！|好想吃文字！
+What nice letters!|字写得真漂亮！|きれいな字！|字寫得真漂亮！
+I love your words!|好喜欢你写的！|きみの文、すきだな！|好喜歡你寫的！
+A tasty sentence!|美味的句子！|おいしい文！|美味的句子！
+Yum! Fresh ink!|好吃！新鲜的墨水！|書きたておいしい！|好吃！新鮮的墨水！
+Line by line, hooray!|一句一句，真棒！|一行ずつ！|一句一句，真棒！
+Super writer!|小小作家！|作文の名人！|小小作家！
+What did you write about?|你写了什么？|何について書いた？|你寫了什麼？
+Will you read me your best line?|能读一读你最棒的一句吗？|いちばんいい文を読んでくれる？|能讀一讀你最棒的一句嗎？
+What could happen next in it?|接下来会发生什么呢？|このあと、どうなるかな？|接下來會發生什麼呢？
+Which word are you proud of?|你最得意的是哪个词？|じまんのことばはどれ？|你最得意的是哪個詞？
+Who should read it?|你想给谁看？|だれに読んでほしい？|你想給誰看？
+What will you write about next?|下次想写什么？|つぎは何を書く？|下次想寫什麼？
+Art|画画|図工|畫畫
+Draw, paint or make something|画画或做手工|絵やこう作をする|畫畫或做手工
+I made art!|作品完成了！|作ったよ！|作品完成了！
+Draw me a picture?|给我画一张吧？|絵をかいてくれる？|給我畫一張吧？
+Which colour today?|今天用什么颜色？|今日は何色？|今天用什麼顏色？
+Hungry for colours!|好想吃颜色！|色が食べたいな！|好想吃顏色！
+So colourful!|好多颜色呀！|とてもカラフル！|好多顏色呀！
+Is that me? Wow!|那是我吗？哇！|これ、ぼく？わあ！|那是我嗎？哇！
+I love your art!|好喜欢你的画！|きみの絵、すきだな！|好喜歡你的畫！
+Yum! Bright colours!|好吃！鲜艳的颜色！|明るい色だね！|好吃！鮮豔的顏色！
+What a masterpiece!|真是大作！|すごい作品！|真是大作！
+Super artist!|小小艺术家！|アートの名人！|小小藝術家！
+What did you make? Tell me about it.|你做了什么？说给我听听。|何を作った？聞かせてね。|你做了什麼？説給我聽聽。
+Which part do you like best?|你最喜欢哪个部分？|いちばんすきなところは？|你最喜歡哪個部分？
+Why did you choose these colours?|为什么选这些颜色？|どうしてこの色にしたの？|為什麼選這些顏色？
+What would you add to it?|你还想加上什么？|あと何を足したい？|你還想加上什麼？
+Where should we hang it up?|我们把它挂在哪里？|どこにかざろうか？|我們把它掛在哪裏？
+What will you make next?|下次想做什么？|つぎは何を作る？|下次想做什麼？
+Clean teeth|刷牙|歯みがき|刷牙
+Brush in the morning and at night|早上和晚上都刷牙|朝と夜に歯をみがく|早上和晚上都刷牙
+Teeth are clean!|牙刷干净了！|みがいたよ！|牙刷乾淨了！
+Brush, brush, brush?|刷刷刷？|シャカシャカする？|刷刷刷？
+Where is my brush?|我的牙刷呢？|歯ブラシはどこ？|我的牙刷呢？
+Minty time?|来点薄荷味？|ミントの時間？|來點薄荷味？
+Shiny smile!|笑容亮晶晶！|ピカピカ笑顔！|笑容亮晶晶！
+So minty fresh!|薄荷味真清爽！|ミントでスッキリ！|薄荷味真清爽！
+No bugs in here!|这里没有蛀虫！|虫歯きん、いないよ！|這裏沒有蛀蟲！
+Sparkle! So shiny!|闪闪发亮！|キラッ！ピカピカ！|閃閃發亮！
+Bye bye, bugs!|蛀虫再见！|バイバイ、虫歯きん！|蛀蟲再見！
+Super smile!|超级笑容！|さいこうの笑顔！|超級笑容！
+Did you reach the teeth at the back?|最里面的牙刷到了吗？|おくの歯までみがけた？|最裏面的牙刷到了嗎？
+How long did you brush?|你刷了多久？|どのくらいみがいた？|你刷了多久？
+What song could we brush to?|刷牙时可以听什么歌？|歯みがきに合う歌は？|刷牙時可以聽什麼歌？
+Which food is good for teeth?|什么食物对牙齿好？|歯によい食べ物は？|什麼食物對牙齒好？
+Who has the biggest smile at home?|家里谁的笑容最灿烂？|家でいちばん笑顔がすてきな人は？|家裏誰的笑容最燦爛？
+Why do we brush at night?|为什么晚上要刷牙？|どうして夜にみがくの？|為什麼晚上要刷牙？
+Tidy up|收拾整理|かたづけ|收拾整理
+Put your things back in place|把东西放回原位|物を元の場所にもどす|把東西放回原位
+All tidy!|收拾好了！|かたづけた！|收拾好了！
+Shall we tidy up?|我们来收拾吧？|かたづけようか？|我們來收拾吧？
+Where does this go?|这个放哪里？|これはどこかな？|這個放哪裏？
+Toys to bed?|让玩具睡觉吧？|おもちゃもねる時間？|讓玩具睡覺吧？
+So neat in here!|这里真整齐！|すっきりしたね！|這裏真整齊！
+I found my sock!|找到袜子了！|くつ下があった！|找到襪子了！
+Room to dance!|有地方跳舞了！|おどれる広さだ！|有地方跳舞了！
+Spick and span!|干干净净！|ピッカピカ！|乾乾淨淨！
+Everything is home!|东西都回家了！|みんな帰ったよ！|東西都回家了！
+Super tidy!|整理小能手！|かたづけの名人！|整理小能手！
+Did you find something you had lost?|有没有找到丢了的东西？|なくした物は見つかった？|有沒有找到丟了的東西？
+What was the hardest thing to put away?|什么东西最难收拾？|かたづけにくかった物は？|什麼東西最難收拾？
+What do you like about a tidy room?|整齐的房间哪里好？|きれいな部屋のいいところは？|整齊的房間哪裏好？
+Is there a toy someone else would love?|有没有想送给别人的玩具？|だれかにあげたいおもちゃはある？|有沒有想送給別人的玩具？
+Where does your favourite thing live?|你最爱的东西放在哪里？|お気に入りの物の場所は？|你最愛的東西放在哪裏？
+What could make it easier tomorrow?|怎样明天会更轻松？|明日もっと楽にするには？|怎樣明天會更輕鬆？
+Helping|帮忙|お手伝い|幫忙
+Help someone at home|帮家人做一件事|家の人の手伝いをする|幫家人做一件事
+I helped today!|今天帮忙了！|手伝ったよ！|今天幫忙了！
+Who needs a hand?|谁需要帮忙？|手伝いがいる人は？|誰需要幫忙？
+Can we help?|我们能帮忙吗？|手伝えるかな？|我們能幫忙嗎？
+Hungry for kindness!|好想吃善良！|やさしさが食べたいな！|好想吃善良！
+You are so kind!|你真善良！|やさしいね！|你真善良！
+My warm heart!|心里暖暖的！|心がぽかぽか！|心裏暖暖的！
+Teamwork is best!|团结最棒！|チームワークだね！|團結最棒！
+Yum! So kind!|好吃！真善良！|おいしいやさしさ！|好吃！真善良！
+Helping paws up!|帮忙举起小爪！|お手伝いパワー！|幫忙舉起小爪！
+Super helper!|超级小帮手！|お手伝いの名人！|超級小幫手！
+Who did you help? What did you do?|你帮了谁？做了什么？|だれを手伝った？何をした？|你幫了誰？做了什麼？
+How did they feel?|他们有什么感受？|あいてはどんな気もちだった？|他們有什麼感受？
+How did you feel?|你有什么感受？|きみはどんな気もち？|你有什麼感受？
+Who helped you today?|今天谁帮了你？|今日だれが助けてくれた？|今天誰幫了你？
+What could we do together tomorrow?|明天我们可以一起做什么？|明日いっしょに何ができる？|明天我們可以一起做什麼？
+What job would you like to learn?|你想学做哪件家务？|おぼえたいお手伝いは？|你想學做哪件家務？
+Early bed|早睡|早ね|早睡
+Be in bed on time|准时上床睡觉|時間どおりにねる|準時上牀睡覺
+In bed on time!|准时上床了！|早くねたよ！|準時上牀了！
+Bed on time tonight?|今晚准时睡吗？|今夜は早くねる？|今晚準時睡嗎？
+Is it pajama time?|该换睡衣了吗？|パジャマの時間？|該換睡衣了嗎？
+Yawn... soon?|哈欠……快睡了？|ふわあ…そろそろ？|哈欠……快睡了？
+I slept so well!|我睡得真香！|よくねたよ！|我睡得真香！
+Sweet dreams, you!|祝你做个好梦！|いいゆめを見てね！|祝你做個好夢！
+So full of sleep!|睡得饱饱的！|ぐっすりねた！|睡得飽飽的！
+Good night, hero!|晚安，小英雄！|おやすみ、ヒーロー！|晚安，小英雄！
+Sleep power up!|睡眠力量提升！|すいみんパワー！|睡眠力量提升！
+Super sleeper!|睡觉小能手！|早ねの名人！|睡覺小能手！
+What was the best part of your day?|今天最开心的是什么？|今日いちばん楽しかったことは？|今天最開心的是什麼？
+What would you like to dream about?|你想梦见什么？|どんなゆめを見たい？|你想夢見什麼？
+What helps you fall asleep?|什么能帮你睡着？|何があるとよくねむれる？|什麼能幫你睡着？
+What are you looking forward to?|你在期待什么？|楽しみにしていることは？|你在期待什麼？
+What made you smile today?|今天什么让你笑了？|今日、何で笑った？|今天什麼讓你笑了？
+Is there anything on your mind?|有什么心事想说吗？|気になっていることはある？|有什麼心事想説嗎？
+Fruit & veg|蔬菜水果|野菜と果物|蔬菜水果
+Eat fruit and vegetables|吃蔬菜和水果|野菜と果物を食べる|吃蔬菜和水果
+I ate them!|我吃了！|食べたよ！|我吃了！
+A carrot for me?|给我一根胡萝卜？|ニンジンちょうだい？|給我一根紅蘿蔔？
+What is green today?|今天有什么绿色的？|今日の緑は何？|今天有什麼綠色的？
+Hungry for crunch!|好想咔嚓咔嚓！|シャキシャキしたいな！|好想咔嚓咔嚓！
+Crunchy and good!|脆脆的真好吃！|シャキッとおいしい！|脆脆的真好吃！
+I ate a rainbow!|我吃了一道彩虹！|にじを食べたよ！|我吃了一道彩虹！
+My tummy says hi!|小肚子说你好！|おなかがよろこんでる！|小肚子説你好！
+Crunch! So fresh!|咔嚓！真新鲜！|シャキッ！新せん！|咔嚓！真新鮮！
+Vitamin power up!|维生素力量提升！|ビタミンパワー！|維生素力量提升！
+Super eater!|吃饭小能手！|食べる名人！|吃飯小能手！
+What did you eat? How did it taste?|你吃了什么？味道怎么样？|何を食べた？どんな味？|你吃了什麼？味道怎麼樣？
+Which colour did you eat today?|今天吃了什么颜色？|今日は何色を食べた？|今天吃了什麼顏色？
+What new fruit would you like to try?|想尝尝哪种新水果？|食べてみたい果物は？|想嚐嚐哪種新水果？
+Which vegetable do you like best?|你最喜欢哪种蔬菜？|いちばんすきな野菜は？|你最喜歡哪種蔬菜？
+What could we cook together?|我们可以一起煮什么？|いっしょに何を作ろうか？|我們可以一起煮什麼？
+Where does this food grow?|这种食物长在哪里？|この食べ物はどこで育つ？|這種食物長在哪裏？
+No screens|不看屏幕|画面オフ|不看屏幕
+Keep the screen-free time|遵守不看屏幕的时间|画面を見ない時間を守る|遵守不看屏幕的時間
+I kept it!|我做到了！|守ったよ！|我做到了！
+Screen off today?|今天关掉屏幕？|今日は画面オフ？|今天關掉屏幕？
+What shall we play?|我们玩什么呢？|何してあそぶ？|我們玩什麼呢？
+Let's look outside!|看看外面吧！|外を見てみよう！|看看外面吧！
+That was real fun!|真的很好玩！|本当に楽しかった！|真的很好玩！
+My eyes feel good!|眼睛好舒服！|目が気もちいい！|眼睛好舒服！
+So much to see!|有好多东西看！|見る物がいっぱい！|有好多東西看！
+Hooray for play!|玩耍万岁！|あそぶの大すき！|玩耍萬歲！
+Free time power up!|自由时间提升！|自由時間パワー！|自由時間提升！
+Super player!|玩耍小能手！|あそびの名人！|玩耍小能手！
+What did you do instead?|那你做了什么呢？|かわりに何をした？|那你做了什麼呢？
+What was the most fun?|什么最好玩？|何がいちばん楽しかった？|什麼最好玩？
+Was it hard? What helped you?|难不难？什么帮到了你？|むずかしかった？何が役に立った？|難不難？什麼幫到了你？
+What did you see outside today?|今天在外面看到了什么？|今日、外で何を見た？|今天在外面看到了什麼？
+What would you like to build or play?|你想搭什么或玩什么？|作りたい物や、あそびたいことは？|你想搭什麼或玩什麼？
+Who would you like to play with?|你想和谁一起玩？|だれとあそびたい？|你想和誰一起玩？
+Morning|早晨准备|朝のしたく|早晨準備
+Be ready on time in the morning|早上准时准备好|朝、時間どおりにしたくする|早上準時準備好
+I was on time!|我准时了！|間に合った！|我準時了！
+Up and ready?|起床准备好了吗？|おきて、したくできた？|起牀準備好了嗎？
+Where are my socks?|我的袜子呢？|くつ下はどこ？|我的襪子呢？
+Bag packed?|书包收好了吗？|カバンの用意は？|書包收好了嗎？
+Good morning, team!|早上好，队友！|おはよう、チーム！|早安，隊友！
+No rush today!|今天不用赶！|今日はゆっくり！|今天不用趕！
+Ready before me!|比我还早呢！|ぼくより早いね！|比我還早呢！
+Rise and shine!|起床啦！|おはよう！朝だよ！|起牀啦！
+Morning power up!|早晨力量提升！|朝のパワー！|早晨力量提升！
+Super early bird!|早起的小鸟！|早おきの名人！|早起的小鳥！
+What went well this morning?|今天早上什么很顺利？|今朝うまくいったことは？|今天早上什麼很順利？
+What took the longest?|哪件事花了最久？|いちばん時間がかかったのは？|哪件事花了最久？
+What can we get ready tonight?|今晚可以先准备什么？|今夜、何を用意しておく？|今晚可以先準備什麼？
+What do you like for breakfast?|早餐你喜欢吃什么？|朝ごはんは何がすき？|早餐你喜歡吃什麼？
+What are you looking forward to today?|今天你期待什么？|今日の楽しみは何？|今天你期待什麼？
+What makes a good start for you?|怎样开始一天最好？|どんな朝だと気もちいい？|怎樣開始一天最好？
+My own|自己的习惯|自分の目標|自己的習慣
+Do what you agreed at home|做到和家人约好的事|家で決めたことをする|做到和家人約好的事
+I did it today!|今天做到了！|今日もできた！|今天做到了！
+Shall we do it?|我们来做吧？|やってみようか？|我們來做吧？
+You can do it!|你可以的！|きみならできる！|你可以的！
+Hungry for a tick!|好想吃一个勾！|チェックが食べたいな！|好想吃一個勾！
+We did it!|我们做到了！|いっしょにできたね！|我們做到了！
+You kept going!|你坚持下来了！|つづけられたね！|你堅持下來了！
+What a good day!|真是美好的一天！|いい一日だった！|真是美好的一天！
+Yum! Well done!|好吃！做得好！|おいしい！さすが！|好吃！做得好！
+Power up!|力量提升！|パワーアップ！|力量提升！
+Super star!|超级明星！|スーパースター！|超級明星！
+How did it go today?|今天做得怎么样？|今日はどうだった？|今天做得怎麼樣？
+What was easy? What was hard?|什么容易？什么难？|かんたんなのは？むずかしいのは？|什麼容易？什麼難？
+What helped you to do it?|是什么帮你做到的？|何のおかげでできた？|是什麼幫你做到的？
+What are you proud of?|你为什么感到自豪？|じまんできることは？|你為什麼感到自豪？
+What will you do the same tomorrow?|明天还会怎样做？|明日も同じようにすることは？|明天還會怎樣做？
+Who would you like to tell?|你想告诉谁？|だれに話したい？|你想告訴誰？
+# -- phone page: shown by the phone's own browser, so it needs no glyphs here
+Set the clock|设置时钟|時計の設定|設定時鐘
+Tama Habit uses your home Wi-Fi for a few seconds to get the date and time (GMT+8). Nothing else is sent.|Tama Habit 会用几秒钟连接家里的 Wi-Fi，取得日期和时间（GMT+8）。不会发送其他内容。|Tama Habit は家の Wi-Fi に数秒だけつなぎ、日付と時刻（GMT+8）を取得します。ほかには何も送りません。|Tama Habit 會用幾秒鐘連接家裏的 Wi-Fi，取得日期和時間（GMT+8）。不會發送其他內容。
+Home Wi-Fi|家里的 Wi-Fi|家の Wi-Fi|家裏的 Wi-Fi
+Only 2.4 GHz networks are listed.|这里只列出 2.4 GHz 网络。|2.4 GHz のネットワークだけが表示されます。|這裏只列出 2.4 GHz 網絡。
+Not in the list? Type its name|不在列表里？请输入名称|一覧にない場合は名前を入力|不在列表裏？請輸入名稱
+Wi-Fi password|Wi-Fi 密码|Wi-Fi のパスワード|Wi-Fi 密碼
+Connect|连接|接続|連接
+Now look at the device|现在请看设备|本体の画面を見てください|現在請看設備
+It shows whether the clock is right. This phone goes back to its own network by itself.|设备会显示时间是否已对好。手机会自动回到原来的网络。|時計が合ったかどうかが表示されます。スマホは自動で元のネットワークに戻ります。|設備會顯示時間是否已對好。手機會自動回到原來的網絡。
+If the device says try again:|如果设备显示“请再试一次”：|本体に「もう一度どうぞ」と出たら：|如果設備顯示「請再試一次」：
+Back to the form|返回表格|入力画面に戻る|返回表格
+Please check|请检查|確認してください|請檢查
+Choose a network. Its password has at least 8 characters.|请选择一个网络。密码至少有 8 个字符。|ネットワークを選んでください。パスワードは8文字以上です。|請選擇一個網絡。密碼至少有 8 個字元。

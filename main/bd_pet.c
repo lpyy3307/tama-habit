@@ -67,7 +67,7 @@ void bd_pet_start(bd_pet_t *p, bd_act_t act) {
     p->act = act;
     p->t = 0;
     p->game = false;
-    p->length = act == BD_ACT_STAND ? 14 + pick(p, 34) : LENGTH[act];
+    p->length = act != BD_ACT_STAND ? LENGTH[act] : p->form == BD_EGG ? 50 + pick(p, 70) : 14 + pick(p, 34);
     p->to_x = p->x;
     p->to_y = p->y;
     if (act == BD_ACT_WALK) {          // always a walk worth looking at: towards the farther side
@@ -87,9 +87,7 @@ static void next_activity(bd_pet_t *p) {
     }
     uint8_t weight[BD_ACT_COUNT] = { 0 };
     if (p->form == BD_EGG) {
-        weight[BD_ACT_WOBBLE] = 5;
-        weight[BD_ACT_JUMP] = 2;
-        weight[BD_ACT_WALK] = 3;
+        weight[BD_ACT_WOBBLE] = 1;                            // an egg stays where it is and rocks a little
     } else {
         const bd_room_t room = p->room;
         weight[BD_ACT_WALK] = 12;
@@ -103,7 +101,7 @@ static void next_activity(bd_pet_t *p) {
         weight[BD_ACT_BUBBLES] = room == BD_ROOM_BATH ? 9 : 0;
         weight[BD_ACT_FLY] = p->form == BD_SUPER ? 5 : 0;
     }
-    if (p->last != BD_ACT_WALK) weight[p->last] = 0;          // variety
+    if (p->last != BD_ACT_WALK && p->form != BD_EGG) weight[p->last] = 0;          // variety
     int sum = 0;
     for (int i = 0; i < BD_ACT_COUNT; i++) sum += weight[i];
     int n = pick(p, sum), act = 0;
@@ -114,10 +112,10 @@ static void next_activity(bd_pet_t *p) {
 bool bd_pet_play(bd_pet_t *p) {
     if (p->act >= BD_ACT_FIRST_GAME && p->game && p->t < 12) return false;
     static const bd_act_t GAMES[2][BD_ROOM_COUNT][4] = {      // STAND fills up the shorter lists
-        { { BD_ACT_POKE, BD_ACT_PAT, BD_ACT_DANCE, BD_ACT_HELLO },                    // an egg
-          { BD_ACT_POKE, BD_ACT_PAT, BD_ACT_HELLO },
-          { BD_ACT_BATH, BD_ACT_POKE, BD_ACT_HELLO },
-          { BD_ACT_TUCK, BD_ACT_PAT, BD_ACT_DANCE } },
+        { { BD_ACT_POKE, BD_ACT_PAT },                        // an egg only feels hands and a warm quilt
+          { BD_ACT_POKE, BD_ACT_PAT },
+          { BD_ACT_POKE, BD_ACT_PAT },
+          { BD_ACT_TUCK, BD_ACT_PAT } },
         { { BD_ACT_BALL, BD_ACT_DANCE, BD_ACT_POKE, BD_ACT_HELLO },
           { BD_ACT_FEED, BD_ACT_COOK, BD_ACT_PAT },
           { BD_ACT_BATH, BD_ACT_BRUSH, BD_ACT_BUBBLES },
@@ -161,7 +159,6 @@ static bool walk(bd_pet_t *p, int t) {
     if (dx == 0) return false;
     p->pose = step_pose(dir, t);
     p->draw_y -= t % 5 < 2;
-    if (p->form == BD_EGG) p->draw_x += sway(t, 2);           // eggs shuffle
     return true;
 }
 
@@ -182,7 +179,8 @@ static void eat(bd_pet_t *p, int t) {
 // Hops of joy after something nice.
 static void joy(bd_pet_t *p, int k) {
     p->pose = BD_POSE_HAPPY;
-    p->draw_y -= arc(k % 14, 14, 6);
+    if (p->form == BD_EGG) p->draw_x += sway(k, 2);
+    else p->draw_y -= arc(k % 14, 14, 6);
 }
 
 // Rising soap bubbles beside the head.
@@ -379,9 +377,8 @@ static void game(bd_pet_t *p, int t) {
     case BD_ACT_HELLO:
         if (t == 0) p->cue = BD_CUE_HELLO;
         p->talk = t == 0;
-        p->pose = p->form == BD_EGG || t < 16 ? BD_POSE_HAPPY : t / 5 % 2 ? BD_POSE_WAVE : BD_POSE_IDLE;
+        p->pose = t < 16 ? BD_POSE_HAPPY : t / 5 % 2 ? BD_POSE_WAVE : BD_POSE_IDLE;
         p->draw_y -= arc(t, 16, 8);
-        if (p->form == BD_EGG && t >= 16) p->draw_x += sway(t, 2);
         break;
     default:
         break;
@@ -405,7 +402,7 @@ void bd_pet_tick(bd_pet_t *p) {
         if (!walk(p, t)) p->length = 0;
         break;
     case BD_ACT_JUMP:
-        p->draw_y -= arc(t % 17, 17, p->form == BD_EGG ? 5 : 12);
+        p->draw_y -= arc(t % 17, 17, 12);
         p->pose = t % 17 > 1 && t % 17 < 15 ? BD_POSE_HAPPY : BD_POSE_IDLE2;
         break;
     case BD_ACT_WOBBLE:

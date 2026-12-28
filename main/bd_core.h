@@ -17,8 +17,10 @@
 #define BD_CYCLE          14               // days with a tick from an egg to its super form
 #define BD_LEVELS         (3 * BD_MONSTERS)
 #define BD_NAME_COUNT     16
+#define BD_NAME_OWN       BD_NAME_COUNT    // typed on the website, see bd_own.h
 #define BD_NAME_UNSET     0xFF
 #define BD_EDIT_DAYS      7                // today and the six days before it may be changed
+#define BD_LANG_MAX       4                // highest value of lang
 #define BD_HABITS         16               // see bd_habit.h
 #define BD_SLOTS          3                // hat, face, neck
 #define BD_KINDS          8                // things to wear for each
@@ -31,12 +33,12 @@ typedef struct {
     uint16_t version;
     uint8_t  sound : 1;                    // 1 = on
     uint8_t  habit : 4;                    // what a tick stands for; 0 = reading, as in the first versions
-    uint8_t  spare : 3;                    // 0
+    uint8_t  lang : 3;                     // 0 = never asked (English), then 1 + bd_lang_t
     uint8_t  best_level;                   // highest level already celebrated
     uint8_t  picked;                       // number of eggs chosen so far
     uint8_t  outfit[3];                    // presents opened and worn, see bd_worn(); all 0 at first
     uint8_t  species[BD_MONSTERS];         // in the order the eggs were chosen
-    uint8_t  name[BD_MONSTERS];            // index into BD_NAMES or BD_NAME_UNSET, same order
+    uint8_t  name[BD_MONSTERS];            // index into BD_NAMES, BD_NAME_OWN or BD_NAME_UNSET, same order
     int64_t  last_seen;                    // local seconds, 0 = never set
     uint8_t  read[BD_DAY_COUNT / 8];       // bit n = day BD_FIRST_DAY + n was ticked
 } bd_save_t;
@@ -74,6 +76,7 @@ int       bd_hour_of(int64_t local_secs);
 int32_t   bd_add_months(int32_t day, int months);  // clamps the day of the month
 
 // Record
+uint32_t bd_crc32(const void *data, int n);
 void bd_save_init(bd_save_t *s);
 bool bd_save_valid(const bd_save_t *s);
 bool bd_is_read(const bd_save_t *s, int32_t day);

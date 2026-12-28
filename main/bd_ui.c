@@ -11,6 +11,7 @@
 #include "bd_ui.h"
 #include "bd_backup.h"
 #include "bd_habit.h"
+#include "bd_lang.h"
 #include "bd_pet.h"
 #include "bd_pixels.h"
 #include "bd_plat.h"
@@ -24,6 +25,52 @@ LV_FONT_DECLARE(bd_font_small);
 LV_FONT_DECLARE(bd_font_bold);
 LV_FONT_DECLARE(bd_font_big);
 LV_FONT_DECLARE(bd_font_huge);         // digits only
+LV_FONT_DECLARE(bd_font_hans);
+LV_FONT_DECLARE(bd_font_hant);
+LV_FONT_DECLARE(bd_font_ja);
+
+// Chinese and Japanese need 12 dots for a character to be readable, so these languages use one
+// font of that size for everything and several screens have other rows: AT(English, the others).
+// Text on LATIN is digits or a name in Latin letters on every screen.
+static const lv_font_t *const FONT[BD_LANGS] = { NULL, &bd_font_hans, &bd_font_hant, &bd_font_ja };
+#define LATIN        (&bd_font_small)
+#define SMALL        font_of(&bd_font_small)
+#define BOLD         font_of(&bd_font_bold)
+#define BIG          font_of(&bd_font_big)
+#define AT(en, wide) (bd_lang() == BD_LANG_EN ? (en) : (wide))
+static const lv_font_t *font_of(const lv_font_t *english) { return AT(english, FONT[bd_lang()]); }
+
+// Names typed on the website: a font made of the dots that came with them. The three fonts above
+// fall back to it.
+static const bd_own_t *s_own;
+
+static bool own_dsc(const lv_font_t *font, lv_font_glyph_dsc_t *out, uint32_t code, uint32_t next) {
+    (void)font, (void)next;
+    const bd_own_glyph_t *g = bd_own_glyph(s_own, code);
+    if (!g) return false;
+    *out = (lv_font_glyph_dsc_t){ .adv_w = g->advance, .box_w = 12, .box_h = BD_OWN_ROWS, .ofs_y = -2,
+                                  .format = LV_FONT_GLYPH_FORMAT_A1, .gid.index = code };
+    return true;
+}
+
+static const void *own_bitmap(lv_font_glyph_dsc_t *dsc, lv_draw_buf_t *buf) {
+    const bd_own_glyph_t *g = bd_own_glyph(s_own, dsc->gid.index);
+    if (!g || !buf) return NULL;
+    const uint32_t stride = lv_draw_buf_width_to_stride(12, LV_COLOR_FORMAT_A8);
+    for (int y = 0; y < BD_OWN_ROWS; y++) {
+        for (int x = 0; x < 12; x++) buf->data[(uint32_t)y * stride + (uint32_t)x] = g->row[y] >> (15 - x) & 1 ? 0xFF : 0;
+    }
+    return buf;
+}
+
+extern const lv_font_t bd_font_own;
+const lv_font_t bd_font_own = { .get_glyph_dsc = own_dsc, .get_glyph_bitmap = own_bitmap, .line_height = 13, .base_line = 2 };
+
+// The English fonts have only Latin letters: a line with other characters takes the wider font.
+static const lv_font_t *font_for(const char *str, const lv_font_t *font) {
+    for (; *str; str++) if (*str & 0x80) return font->line_height == 13 ? font : &bd_font_ja;
+    return font;
+}
 
 #define INK     0x22384F
 #define PAPER   0xFFF8E7
@@ -45,7 +92,7 @@ LV_FONT_DECLARE(bd_font_huge);         // digits only
 #define CELL_W        16
 #define CELL_H        17
 #define GRID_X        4
-#define GRID_Y        35
+#define GRID_Y        AT(35, 30)
 
 typedef struct { int species; bd_form_t form; int day; } look_t;
 
@@ -117,6 +164,7 @@ static void show_jar(bool drop);
 static void show_settings(void);
 static void show_backup(void);
 static void show_wifi(void);
+static void lang_pick(int lang);
 
 // ---------------------------------------------------------------------------------- content
 
@@ -125,12 +173,6 @@ static void show_wifi(void);
 static const char *const FULL[] = {
     "Yum! See you tomorrow!", "Again tomorrow?", "Hee hee, that tickles!", "You are my hero!",
     "Best part of my day!",               // with three of the habit eight, so weekdays do not repeat
-};
-static const char *const EGG_HUNGRY[] = {
-    "Help me hatch!", "Psst... out there?", "One tick, please?",
-};
-static const char *const EGG_FULL[] = {
-    "That felt good!", "Mmm, cozy in here!", "I'm growing... shh!",
 };
 static const char *const HELLO[BD_MONSTERS] = {
     "Squeak! Snack for two?", "Purr... one more cuddle?", "Hop hop! You found me!",
@@ -182,9 +224,6 @@ static const char *const ROOMS[BD_ROOM_COUNT][3] = {
 };
 // What OK does there.
 static const char *const PLAY[BD_ROOM_COUNT] = { "Play with me!", "Yummy time!", "Splash time!", "Cuddle time!" };
-static const char *const EGG_POKED[] = {
-    "Knock knock!", "Who is there?", "Whoa, wobbly!",
-};
 static const char *const YUM[] = { "You did it!", "Munch! Thank you!", "Chomp! Great job!" };
 #define COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
 #define PICK(a, n) ((a)[(unsigned)(n) % (sizeof(a) / sizeof((a)[0]))])
@@ -219,7 +258,20 @@ static look_t look_of(bd_pal_t p) {
 }
 
 static const char *pal_name(int slot) {
-    return s_save.name[slot] == BD_NAME_UNSET ? "Your egg" : BD_NAMES[s_save.name[slot]];
+    const int name = s_save.name[slot];
+    const char *typed = name == BD_NAME_OWN ? bd_own_text(s_own, s_save.species[slot]) : NULL;
+    return typed ? typed : bd_tr(name == BD_NAME_UNSET ? "Your egg" : BD_NAMES[name == BD_NAME_OWN ? slot : name]);
+}
+
+// A sentence with a monster's name in it, or only the name when the sentence is wider than its place:
+// a name typed on the website can be long. `species` fills a second %s, if there is one.
+static const char *named(const char *format, int slot, const char *species, const lv_font_t *font, int width) {
+    static char out[96];
+    lv_point_t size;
+    lv_snprintf(out, sizeof(out), bd_tr(format), pal_name(slot), species);
+    lv_text_get_size(&size, out, font_for(out, font), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    if (size.x > width) snprintf(out, sizeof(out), "%s", pal_name(slot));
+    return out;
 }
 
 // Highest level that can be celebrated now: not beyond the monsters whose egg was chosen.
@@ -283,18 +335,60 @@ static lv_obj_t *frame(lv_obj_t *o, int width, uint32_t color) {
 
 static lv_obj_t *text(lv_obj_t *parent, const char *str, const lv_font_t *font, uint32_t color) {
     lv_obj_t *o = lv_label_create(parent);
+    const bool typed = s_own && str >= (const char *)s_own && str < (const char *)(s_own + 1);
+    str = typed ? str : bd_tr(str);                           // a typed "Star" stays as it is
     lv_label_set_text(o, str);
-    lv_obj_set_style_text_font(o, font, 0);
+    lv_obj_set_style_text_font(o, font_for(str, font), 0);
     lv_obj_set_style_text_color(o, lv_color_hex(color), 0);
     return o;
+}
+
+// Chinese and Japanese have no spaces, so lines may end between any two characters, but not
+// before a full stop or a closing bracket. LVGL does not know that; this puts the breaks in.
+static const char *wrap(const char *str, int width) {
+    static char out[320];
+    str = bd_tr(str);
+    if (bd_lang() == BD_LANG_EN) return str;
+    static const char *const CLOSE = "，。、！？：；）」”…ーっゃゅょッャュョ?!.,";
+    const char *last = NULL;                                  // where the line could end, in str
+    size_t n = 0, cut = 0;                                    // ... and in out
+    int wide = 0, since = 0;
+    for (const char *p = str; *p && n + 6 < sizeof(out); ) {
+        const unsigned char *b = (const unsigned char *)p;     // UTF-8: one byte, or three for these scripts
+        const size_t i = b[0] >= 0xE0 && b[1] && b[2] ? 3 : 1;
+        const uint32_t code = i == 1 ? b[0] : (b[0] & 15u) << 12 | (b[1] & 63u) << 6 | (b[2] & 63u);
+        char one[5] = { 0 };
+        memcpy(one, p, i);
+        const int w = lv_font_get_glyph_width(FONT[bd_lang()], code, 0);
+        if (*p == '\n') wide = 0, last = NULL;
+        else if (p > str && p[-1] != '\n' && !strstr(CLOSE, one) && !(code < 128 && (unsigned char)p[-1] < 128)) {
+            last = p;
+            cut = n;
+            since = 0;
+        }
+        if (wide + w > width && last) {
+            memmove(out + cut + 1, out + cut, n - cut);
+            out[cut] = '\n';
+            n++;
+            wide = since;
+            last = NULL;
+        }
+        memcpy(out + n, p, i);
+        n += i;
+        p += i;
+        if (code != '\n') wide += w, since += w;
+    }
+    out[n] = 0;
+    return out;
 }
 
 // Centred label spanning the screen at height y.
 static lv_obj_t *title(const char *str, int y, const lv_font_t *font, uint32_t color) {
     lv_obj_t *o = text(s_scr, str, font, color);
+    font = lv_obj_get_style_text_font(o, 0);
     lv_obj_set_width(o, TITLE_W);
     lv_obj_set_style_text_align(o, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(o, (BD_W - TITLE_W) / 2, y);
+    lv_obj_set_pos(o, (BD_W - TITLE_W) / 2, font->line_height == 13 ? y - 2 : y);   // same middle for both
     return o;
 }
 
@@ -318,12 +412,12 @@ static lv_obj_t *row(lv_obj_t *parent, int gap) {
 
 // Big button-like strip: [OK] label. It names the physical key that performs the action.
 static lv_obj_t *ok_pill(int y, const char *label, uint32_t color, uint32_t text_color) {
-    lv_obj_t *pill = frame(box(s_scr, 12, y, 96, 14, color, 2), 1, INK);
+    lv_obj_t *pill = frame(box(s_scr, AT(12, 9), y, AT(96, 102), AT(14, 15), color, 2), 1, INK);
     lv_obj_t *r = row(pill, 4);
     lv_obj_center(r);
     lv_obj_t *key = box(r, 0, 0, 15, 9, INK, 1);
-    lv_obj_align(text(key, "OK", &bd_font_small, 0xFFFFFF), LV_ALIGN_TOP_LEFT, 3, 1);
-    lv_obj_set_style_pad_top(text(r, label, &bd_font_small, text_color), 1, 0);
+    lv_obj_align(text(key, "OK", LATIN, 0xFFFFFF), LV_ALIGN_TOP_LEFT, 3, 1);
+    lv_obj_set_style_pad_top(text(r, label, SMALL, text_color), AT(1, 0), 0);
     return pill;
 }
 
@@ -332,16 +426,16 @@ static void key_hint(int y, const char *up, const char *down, const char *both, 
     if (w.hint) lv_obj_delete(w.hint);
     lv_obj_t *r = row(s_scr, 3);
     if (up || both) image(r, &bd_img_up, 0, 0);
-    if (up) text(r, up, &bd_font_small, color);
+    if (up) text(r, up, SMALL, color);
     if (up && down) {
         lv_obj_t *gap = lv_obj_create(r);
         lv_obj_remove_style_all(gap);
         lv_obj_set_size(gap, 5, 1);
     }
     if (down || both) image(r, &bd_img_down, 0, 0);
-    if (down) text(r, down, &bd_font_small, color);
-    if (both) text(r, both, &bd_font_small, color);
-    lv_obj_align(r, LV_ALIGN_TOP_MID, 0, y);
+    if (down) text(r, down, SMALL, color);
+    if (both) text(r, both, SMALL, color);
+    lv_obj_align(r, LV_ALIGN_TOP_MID, 0, AT(y, y - 1));
     w.hint = r;
 }
 
@@ -430,7 +524,7 @@ static void pal_tick(void) {
     int dx = 0, dy = 0;
     if (happy) {
         static const int8_t HOP[] = { 0, -3, -5, -6, -5, -3, 0, 0 };
-        dy = HOP[(s_tick / 2) % 8];
+        dy = egg ? 0 : HOP[(s_tick / 2) % 8];                 // an egg only rocks
         pose = (s_tick / 2) % 8 < 6 ? BD_POSE_HAPPY : BD_POSE_IDLE2;
         if (egg) dx = (s_tick / 2) % 2 ? 2 : -2;
     } else {
@@ -467,6 +561,21 @@ static void confetti_tick(void) {
 
 #define BUBBLE_TICKS 84
 
+// One letter or character for a day of the week; `buf` has room for 8 bytes.
+static const char *weekday(int i, char *buf) {
+    const char *name = bd_tr(BD_WEEKDAYS[i]);
+    // English M, Japanese 月 from 月曜日, Chinese 一 from 星期一
+    if (bd_lang() == BD_LANG_EN) snprintf(buf, 8, "%c", name[0]);
+    else snprintf(buf, 8, "%.3s", bd_lang() == BD_LANG_JA ? name : name + 6);
+    return buf;
+}
+
+// "December 2026"
+static void month_name(char *buf, size_t size, bd_date_t d) {
+    if (bd_lang() == BD_LANG_EN) snprintf(buf, size, "%s %d", BD_MONTHS[d.month - 1], d.year);
+    else snprintf(buf, size, "%d年%d月", d.year, d.month);
+}
+
 // The bubble floats over the monster and follows it, but never leaves the screen.
 static void bubble_follow(void) {
     lv_obj_update_layout(w.bubble);
@@ -477,14 +586,15 @@ static void bubble_follow(void) {
 static void bubble_say(const char *str, uint32_t border) {
     if (!w.bubble) {
         w.bubble = box(s_scr, 0, 0, 10, 10, CARD, 2);
-        lv_obj_set_pos(text(w.bubble, "", &bd_font_small, INK), 6, 4);
+        lv_obj_set_pos(text(w.bubble, "", SMALL, INK), 6, AT(4, 2));
     }
     lv_obj_t *label = lv_obj_get_child(w.bubble, 0);
     lv_point_t size;
-    lv_text_get_size(&size, str, &bd_font_small, 0, 0, 100, LV_TEXT_FLAG_NONE);
+    str = wrap(str, 98);
+    lv_text_get_size(&size, str, SMALL, 0, 0, 100, LV_TEXT_FLAG_NONE);
     lv_obj_set_size(label, size.x, size.y);
     lv_label_set_text(label, str);
-    lv_obj_set_size(w.bubble, size.x + 11, size.y + 4);
+    lv_obj_set_size(w.bubble, size.x + AT(11, 12), size.y + 4);
     frame(w.bubble, 1, border);
     lv_obj_remove_flag(w.bubble, LV_OBJ_FLAG_HIDDEN);
     s_bubble_until = s_tick + BUBBLE_TICKS;
@@ -498,18 +608,20 @@ static void home_chat(void) {
     const char *line;
     s_warned = !bd_plat_storage_ok();
     if (s_warned) {
-        bubble_say("I can't save!\nTell an adult.", 0xE8483F);
+        bubble_say("Can't save!\nTell an adult.", 0xE8483F);
         return;
     }
     if (s_chat == 0 && s_doubtful && !bd_plat_wifi_known()) {
-        line = "Grown-up:\nset up my Wi-Fi!";                  // see the settings
+        line = "Grown-up:\nset up the Wi-Fi!";                 // see the settings
+    } else if (egg) {
+        line = "...";                                         // nobody has hatched who could talk
     } else if (!done && s_chat == 0 && bd_days_missed(&s_save, s_today) >= 1) {
         line = "You're back!\nI missed you!";                  // a gap is never scolded
     } else if (done) {
-        line = egg ? PICK(EGG_FULL, n) : s_chat % 2 ? HELLO[s_look.species]
+        line = s_chat % 2 ? HELLO[s_look.species]
              : n % 8 < BD_HABIT_LINES ? HABIT->full[n % 8] : FULL[n % 8 - BD_HABIT_LINES];
     } else {
-        line = n % 4 == 3 ? "Done? Tick the calendar!" : egg && n % 2 ? PICK(EGG_HUNGRY, n / 2) : HABIT->hungry[n % 4];
+        line = n % 4 == 3 ? "Done? Tick the calendar!" : HABIT->hungry[n % 4];
     }
     s_chat++;
     bubble_say(line, INK);
@@ -517,15 +629,18 @@ static void home_chat(void) {
 
 static void pet_talk(void) {
     const int n = s_today + s_chat;
-    const bool egg = s_look.form == BD_EGG;
     const char *line = NULL;
+    if (s_look.form == BD_EGG) {
+        bubble_say("...", INK);
+        return;
+    }
     switch (s_pet.act) {
     case BD_ACT_FEED:  line = PICK(ATE, n); break;
-    case BD_ACT_POKE:  line = egg ? PICK(EGG_POKED, n) : PICK(POKED, n); break;
-    case BD_ACT_PAT:   line = egg ? PICK(EGG_FULL, n) : PICK(PATTED, n); break;
+    case BD_ACT_POKE:  line = PICK(POKED, n); break;
+    case BD_ACT_PAT:   line = PICK(PATTED, n); break;
     case BD_ACT_BALL:  line = PICK(PLAYED, n); break;
     case BD_ACT_DANCE: line = PICK(DANCED, n); break;
-    case BD_ACT_HELLO: line = egg ? PICK(EGG_FULL, n) : HELLO[s_look.species]; break;
+    case BD_ACT_HELLO: line = HELLO[s_look.species]; break;
     case BD_ACT_READ:  line = PICK(READS, n); break;
     case BD_ACT_CHASE: line = PICK(CHASES, n); break;
     case BD_ACT_NAP:   line = "Zzz... dreaming..."; break;
@@ -604,10 +719,10 @@ static void home_hint(void) {
     if (s_tip) {
         lv_obj_delete(w.hint);
         w.hint = row(s_scr, 3);
-        text(w.hint, "Hold", &bd_font_small, MUTED);
+        text(w.hint, "Hold", SMALL, MUTED);
         image(w.hint, &bd_img_up, 0, 0);
-        text(w.hint, "for collection", &bd_font_small, MUTED);
-        lv_obj_align(w.hint, LV_ALIGN_TOP_MID, 0, 148);
+        text(w.hint, "for collection", SMALL, MUTED);
+        lv_obj_align(w.hint, LV_ALIGN_TOP_MID, 0, AT(148, 147));
         return;
     }
     key_hint(148, "Room", "Calendar", NULL, MUTED);
@@ -616,7 +731,7 @@ static void home_hint(void) {
 
 static void home_pill(void) {
     if (w.c) lv_obj_delete(w.c);
-    w.c = ok_pill(133, PLAY[s_room], 0xCDEBDD, INK);
+    w.c = ok_pill(AT(133, 132), s_look.form == BD_EGG ? "Pat the egg" : PLAY[s_room], 0xCDEBDD, INK);
 }
 
 static void show_home(void) {
@@ -655,9 +770,10 @@ static void show_home(void) {
     box(s_scr, 0, 0, BD_W, ROOM_Y - 1, PAPER, 0);
     box(s_scr, 0, ROOM_Y - 1, BD_W, 1, INK, 0);
     const bd_date_t d = bd_date_from_day(s_today);
-    char buf[40];
-    snprintf(buf, sizeof(buf), "%d %.3s%s", d.day, BD_MONTHS[d.month - 1], s_doubtful ? "?" : "");
-    lv_obj_set_pos(text(s_scr, buf, &bd_font_small, INK), 11, 4);
+    char buf[96];
+    if (bd_lang() == BD_LANG_EN) snprintf(buf, sizeof(buf), "%d %.3s%s", d.day, BD_MONTHS[d.month - 1], s_doubtful ? "?" : "");
+    else snprintf(buf, sizeof(buf), "%d/%d%s", d.month, d.day, s_doubtful ? "?" : "");
+    lv_obj_set_pos(text(s_scr, buf, LATIN, INK), 11, 4);
     doors();
     battery(INK);
 
@@ -671,10 +787,11 @@ static void show_home(void) {
     snprintf(buf, sizeof(buf), "%d", bd_streak(&s_save, s_today));
     lv_obj_set_style_pad_top(text(streak, buf, &bd_font_bold, CORAL), 2, 0);
     lv_obj_align(streak, LV_ALIGN_TOP_LEFT, 7, 106);
-    if (left == 0) snprintf(buf, sizeof(buf), "%d days done", total);
-    else if (pal.form == BD_SUPER) snprintf(buf, sizeof(buf), pal.slot ? "%d super pals" : "%d super pal", pal.slot + 1);
-    else snprintf(buf, sizeof(buf), "%d day%s till I %s", left, left == 1 ? "" : "s", pal.form == BD_EGG ? "hatch" : "grow");
-    lv_obj_align(text(s_scr, buf, &bd_font_small, INK), LV_ALIGN_TOP_RIGHT, -6, 108);
+    if (left == 0) snprintf(buf, sizeof(buf), bd_tr("%d days done"), total);
+    else if (pal.form == BD_SUPER) snprintf(buf, sizeof(buf), bd_tr(pal.slot ? "%d super pals" : "%d super pal"), pal.slot + 1);
+    else if (pal.form == BD_EGG) snprintf(buf, sizeof(buf), bd_tr(left == 1 ? "hatches in %d day" : "hatches in %d days"), left);
+    else snprintf(buf, sizeof(buf), bd_tr(left == 1 ? "%d day till I grow" : "%d days till I grow"), left);
+    lv_obj_align(text(s_scr, buf, SMALL, INK), LV_ALIGN_TOP_RIGHT, -6, AT(108, 105));
     const int32_t monday = s_today - bd_weekday(s_today);
     for (int i = 0; i < 7; i++) {
         const bool is_today = monday + i == s_today;
@@ -685,8 +802,7 @@ static void show_home(void) {
             if (is_today) w.a = NULL;
             continue;
         }
-        snprintf(buf, sizeof(buf), "%c", BD_WEEKDAYS[i][0]);
-        lv_obj_align(text(cell, buf, &bd_font_small, monday + i > s_today ? FAINT : INK), LV_ALIGN_TOP_MID, 1, 4);
+        lv_obj_align(text(cell, weekday(i, buf), SMALL, monday + i > s_today ? FAINT : INK), LV_ALIGN_TOP_MID, 1, AT(4, 1));
     }
     home_pill();
     home_hint();
@@ -718,12 +834,12 @@ static void slide_tick(void) {
     lv_obj_set_x(w.room, -x);
     lv_obj_set_x(w.next_room, BD_W - x);
     pal_at(s_look, s_look.form == BD_EGG ? BD_POSE_IDLE : gone / 2 % 2 ? BD_POSE_WALK_R1 : BD_POSE_WALK_R2,
-           s_slide_from + (s_pet.x - s_slide_from) * gone / SLIDE_TICKS, s_pet.y - gone / 2 % 2);
+           s_slide_from + (s_pet.x - s_slide_from) * gone / SLIDE_TICKS, s_pet.y - (s_look.form == BD_EGG ? 0 : gone / 2 % 2));
     if (s_slide) return;
     lv_obj_delete(w.room);
     w.room = w.next_room;
     w.next_room = NULL;
-    if (!s_warned) bubble_say(ROOMS[s_room][(unsigned)(s_today + s_chat++) % 3], INK);
+    if (!s_warned && s_look.form != BD_EGG) bubble_say(ROOMS[s_room][(unsigned)(s_today + s_chat++) % 3], INK);
 }
 
 static void home_tick(void) {
@@ -760,9 +876,10 @@ static void cell_pos(int32_t day, int *x, int *y) {
 }
 
 static void month_header(int year, int month) {
-    char buf[40];
+    char buf[96];
     const int n = bd_month_total(&s_save, year, month);
-    snprintf(buf, sizeof(buf), n == 1 ? "%d day done" : "%d days done", n);
+    if (bd_lang() == BD_LANG_EN) snprintf(buf, sizeof(buf), n == 1 ? "%d day done" : "%d days done", n);
+    else snprintf(buf, sizeof(buf), bd_lang() == BD_LANG_JA ? "%d日" : "%d天", n);
     lv_label_set_text(w.b, buf);
 }
 
@@ -770,16 +887,22 @@ static void month_grid(int32_t selected, int32_t hide_tick) {
     const bd_date_t sel = bd_date_from_day(selected);
     const int32_t first = selected - sel.day + 1, now_day = today();
     char buf[24];
-    snprintf(buf, sizeof(buf), "%s %d", BD_MONTHS[sel.month - 1], sel.year);
-    title(buf, 5, &bd_font_bold, INK);
-    w.b = title("", 15, &bd_font_small, CORAL);
+    month_name(buf, sizeof(buf), sel);
+    if (bd_lang() == BD_LANG_EN) {
+        title(buf, 5, BOLD, INK);
+        w.b = title("", 15, SMALL, CORAL);
+    } else {                                                  // both in one row
+        lv_obj_t *r = row(s_scr, 5);
+        text(r, buf, BOLD, INK);
+        w.b = text(r, "", SMALL, CORAL);
+        lv_obj_align(r, LV_ALIGN_TOP_MID, 0, 2);
+    }
     month_header(sel.year, sel.month);
     for (int i = 0; i < 7; i++) {
-        snprintf(buf, sizeof(buf), "%c", BD_WEEKDAYS[i][0]);
-        lv_obj_t *o = text(s_scr, buf, &bd_font_small, MUTED);
+        lv_obj_t *o = text(s_scr, weekday(i, buf), SMALL, MUTED);
         lv_obj_set_width(o, CELL_W);
         lv_obj_set_style_text_align(o, LV_TEXT_ALIGN_CENTER, 0);
-        lv_obj_set_pos(o, GRID_X + i * CELL_W, 26);
+        lv_obj_set_pos(o, GRID_X + i * CELL_W, AT(26, 16));
     }
     for (int i = 0; i < bd_days_in_month(sel.year, sel.month); i++) {
         const int32_t day = first + i;
@@ -788,7 +911,7 @@ static void month_grid(int32_t selected, int32_t hide_tick) {
         lv_obj_t *cell = box(s_scr, x + 1, y + 1, CELL_W - 2, CELL_H - 2,
                              day == now_day ? GOLD : day > now_day ? SAND : CARD, 1);
         snprintf(buf, sizeof(buf), "%d", i + 1);
-        lv_obj_t *label = text(cell, buf, &bd_font_small, day > now_day ? 0x9A917A : INK);
+        lv_obj_t *label = text(cell, buf, LATIN, day > now_day ? 0x9A917A : INK);
         lv_obj_align(label, LV_ALIGN_TOP_MID, 1, 4);
         if (bd_is_read(&s_save, day)) {
             lv_obj_align(label, LV_ALIGN_TOP_LEFT, 1, 1);
@@ -832,28 +955,28 @@ static void calendar_footer(void) {
     w.a = row(s_scr, 4);
     s_checking = checking_date();
     if (s_checking) {
-        text(w.a, "Checking the date...", &bd_font_small, CORAL);
+        text(w.a, "Checking the date...", SMALL, CORAL);
     } else if (can_toggle(s_cursor_day)) {
         const bool ticked = bd_is_read(&s_save, s_cursor_day);
         lv_obj_t *key = box(w.a, 0, 0, 15, 9, INK, 1);
-        lv_obj_align(text(key, "OK", &bd_font_small, 0xFFFFFF), LV_ALIGN_TOP_LEFT, 3, 1);
+        lv_obj_align(text(key, "OK", LATIN, 0xFFFFFF), LV_ALIGN_TOP_LEFT, 3, 1);
         text(w.a, s_sure ? "again to remove" : ticked ? "take tick away"
                   : s_cursor_day == s_today ? HABIT->done : "add a tick",
-             &bd_font_small, s_sure ? CORAL : INK);
+             SMALL, s_sure ? CORAL : INK);
     } else {
         text(w.a, s_cursor_day > today() ? "Not here yet!" : "Hold: change month",
-             &bd_font_small, MUTED);
+             SMALL, MUTED);
     }
-    lv_obj_align(w.a, LV_ALIGN_TOP_MID, 0, 138);
+    lv_obj_align(w.a, LV_ALIGN_TOP_MID, 0, AT(138, 133));
     w.c = row(s_scr, 3);
     if (s_cursor_day >= calendar_end()) {
         image(w.c, &bd_img_down, 0, 0);
-        text(w.c, "Jar  ", &bd_font_small, CORAL);
-        text(w.c, "Hold OK: back", &bd_font_small, MUTED);
+        text(w.c, "Jar  ", SMALL, CORAL);
+        text(w.c, "Hold OK: back", SMALL, MUTED);
     } else {
-        text(w.c, "Hold OK: back", &bd_font_small, MUTED);
+        text(w.c, "Hold OK: back", SMALL, MUTED);
     }
-    lv_obj_align(w.c, LV_ALIGN_TOP_MID, 0, 149);
+    lv_obj_align(w.c, LV_ALIGN_TOP_MID, 0, AT(149, 146));
 }
 
 static void show_calendar(int32_t day) {
@@ -947,8 +1070,8 @@ static void show_stamp(void) {
     month_grid(s_today, s_today);
     cursor_place();
     char buf[32];
-    snprintf(buf, sizeof(buf), "Day %d done!", bd_total(&s_save));
-    w.a = title(buf, 139, &bd_font_bold, 0x1E7A44);
+    snprintf(buf, sizeof(buf), bd_tr("Day %d done!"), bd_total(&s_save));
+    w.a = title(buf, 139, BOLD, 0x1E7A44);
     lv_obj_add_flag(w.a, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -985,10 +1108,10 @@ static void show_evolve(void) {
     screen_begin(BD_SCR_EVOLVE, NIGHT);
     const look_t old = level_look(s_save.best_level, true);
     w.a = title(old.form == BD_EGG ? "The egg is moving!" : "Something happens...", 14,
-                &bd_font_bold, 0xFFF0CC);
+                BOLD, 0xFFF0CC);
     pal_add(104, old);
-    w.b = title("", 109, &bd_font_small, 0xFFFFFF);
-    w.c = title("", 119, &bd_font_big, GOLD);
+    w.b = title("", 109, SMALL, 0xFFFFFF);
+    w.c = title("", AT(119, 123), BIG, GOLD);
     sfx(BD_SFX_MORPH);
 }
 
@@ -1009,14 +1132,18 @@ static void evolve_tick(void) {
     if (s_tick == EVOLVE_REVEAL) {
         s_look = now;
         lv_obj_set_style_image_recolor_opa(w.pal, 0, 0);
-        lv_label_set_text(w.a, now.form == BD_BABY ? "Hello, little one!"
-                               : now.form == BD_BIG ? "Look who has grown!" : "Super power up!");
-        char buf[40];
-        if (now.form == BD_BABY) snprintf(buf, sizeof(buf), "It is a baby");
-        else snprintf(buf, sizeof(buf), "%s is now a %s", pal_name((level - 1) / 3),
-                      now.form == BD_BIG ? "big" : "super");
+        lv_label_set_text(w.a, bd_tr(now.form == BD_BABY ? "Hello, little one!"
+                                     : now.form == BD_BIG ? "Look who has grown!" : "Super power up!"));
+        char buf[96];
+        if (now.form == BD_BABY) snprintf(buf, sizeof(buf), "%s", bd_tr("It is a baby"));
+        else snprintf(buf, sizeof(buf), "%s", named(now.form == BD_BIG ? "%s is now a big" : "%s is now a super", (level - 1) / 3, "", lv_obj_get_style_text_font(w.b, 0), TITLE_W));
         lv_label_set_text(w.b, buf);
-        lv_label_set_text(w.c, BD_SPECIES[now.species]);
+        const lv_font_t *was = lv_obj_get_style_text_font(w.b, 0), *font = font_for(buf, was);
+        if (font != was) {                                    // a higher line: up, away from the next one
+            lv_obj_set_style_text_font(w.b, font, 0);
+            lv_obj_set_y(w.b, lv_obj_get_y(w.b) - 4);
+        }
+        lv_label_set_text(w.c, bd_tr(BD_SPECIES[now.species]));
         ok_pill(140, "Hooray!", GOLD, INK);
         confetti_add();
         pal_happy(60);
@@ -1030,14 +1157,14 @@ static void evolve_tick(void) {
 #define GIFT_Y 60
 
 static void show_gift(void) {
-    char buf[40];
+    char buf[96];
     const int slot = bd_pal(&s_save, bd_total(&s_save)).slot;
     screen_begin(BD_SCR_GIFT, 0xFFE9C9);
     s_wrapped = true;
-    title("A surprise!", 10, &bd_font_big, CORAL);
-    if (s_save.name[slot] == BD_NAME_UNSET) snprintf(buf, sizeof(buf), "Something for you both");
-    else snprintf(buf, sizeof(buf), "A present for %s", BD_NAMES[s_save.name[slot]]);
-    title(buf, 32, &bd_font_small, INK);
+    title("A surprise!", AT(10, 14), BIG, CORAL);
+    if (s_save.name[slot] == BD_NAME_UNSET) snprintf(buf, sizeof(buf), "%s", bd_tr("Something for you both"));
+    else snprintf(buf, sizeof(buf), "%s", named("A present for %s", slot, "", SMALL, TITLE_W));
+    title(buf, 32, SMALL, INK);
     w.falling = image(s_scr, &bd_img_gift, GIFT_X, GIFT_Y);
     ok_pill(134, "Open it!", GOLD, INK);
     sfx(BD_SFX_CHIRP);
@@ -1052,21 +1179,21 @@ static void gift_tick(void) {
 
 // The monster shows itself with a thing it just got, or that was picked in the collection.
 static void show_thing(int item, bool present) {
-    char buf[32];
+    char buf[48];
     screen_begin(present ? BD_SCR_GIFT : BD_SCR_THING, present ? 0xFFE08A : 0xBFE8DD);
     s_wrapped = false;
     if (present) confetti_add();
-    title(BD_THINGS[item], 7, &bd_font_big, CORAL);
+    title(BD_THINGS[item], AT(7, 9), BIG, CORAL);
     pal_add(102, look_of(current()));
     pal_dress();
     pal_happy(60);
     lv_obj_t *card = frame(box(s_scr, 8, 106, 104, 31, CARD, 2), 1, INK);
     lv_obj_t *r = row(card, 6);
     image(r, bd_wear_art[item].img, 0, 0);
-    if (s_look.form == BD_EGG && item >= BD_KINDS) snprintf(buf, sizeof(buf), "For when\nI hatch!");
-    else if (present) snprintf(buf, sizeof(buf), "Surprise\n%d of %d", bd_gifts(&s_save), BD_ITEMS);
-    else snprintf(buf, sizeof(buf), "How do\nI look?");
-    text(r, buf, &bd_font_small, INK);
+    if (s_look.form == BD_EGG && item >= BD_KINDS) snprintf(buf, sizeof(buf), "%s", bd_tr("For when\nit hatches!"));
+    else if (present) snprintf(buf, sizeof(buf), bd_tr("Surprise\n%d of %d"), bd_gifts(&s_save), BD_ITEMS);
+    else snprintf(buf, sizeof(buf), "%s", bd_tr("How do\nI look?"));
+    text(r, buf, SMALL, INK);
     lv_obj_center(r);
     ok_pill(141, present ? "I love it!" : "Great!", present ? CARD : GOLD, INK);
     sfx(present ? BD_SFX_FANFARE : BD_SFX_CHIRP);
@@ -1098,14 +1225,14 @@ static void marble_pos(int n, int *x, int *y) {
 }
 
 static void jar_words(void) {
-    char buf[40];
+    char buf[96];
     const int total = bd_total(&s_save), left = (BD_JAR - total % BD_JAR) % BD_JAR, jars = total / BD_JAR;
-    snprintf(buf, sizeof(buf), total == 1 ? "%d marble" : "%d marbles", total);
-    title(buf, 122, &bd_font_bold, CORAL);
-    if (total && left == 0) snprintf(buf, sizeof(buf), jars == 1 ? "The jar is full!" : "Jar %d is full!", jars);
-    else if (jars) snprintf(buf, sizeof(buf), "%d more to fill jar %d", left, jars + 1);
-    else snprintf(buf, sizeof(buf), "%d more to fill the jar", left);
-    title(buf, 134, &bd_font_small, INK);
+    snprintf(buf, sizeof(buf), bd_tr(total == 1 ? "%d marble" : "%d marbles"), total);
+    title(buf, 122, BOLD, CORAL);
+    if (total && left == 0) snprintf(buf, sizeof(buf), bd_tr(jars == 1 ? "The jar is full!" : "Jar %d is full!"), jars);
+    else if (jars) snprintf(buf, sizeof(buf), bd_tr("%d more to fill jar %d"), left, jars + 1);
+    else snprintf(buf, sizeof(buf), bd_tr("%d more to fill the jar"), left);
+    title(buf, 134, SMALL, INK);
 }
 
 // The other view of the calendar: every tick is a marble. A full jar stays on show until
@@ -1115,7 +1242,7 @@ static void show_jar(bool drop) {
     s_jar_drop = drop;
     s_landed = 0;
     screen_begin(BD_SCR_JAR, 0xBFE8DD);
-    title(drop ? "A marble for today!" : "My marble jar", 7, &bd_font_bold, INK);
+    title(drop ? "A marble for today!" : "My marble jar", 7, BOLD, INK);
     frame(box(s_scr, 12, 36, 96, 84, 0xE6F6FA, 5), 2, INK);
     box(s_scr, 17, 50, 3, 40, 0xFFFFFF, 1);
     for (int n = first; n < total; n++) {
@@ -1129,7 +1256,7 @@ static void show_jar(bool drop) {
     if (drop) return;
     jar_words();
     key_hint(147, "Calendar", NULL, NULL, INK);
-    text(w.hint, "  OK: home", &bd_font_small, INK);
+    text(w.hint, "  OK: home", SMALL, INK);
 }
 
 static void jar_tick(void) {
@@ -1165,19 +1292,19 @@ static void show_reward(void) {
     if (pal.form == BD_EGG && pal.day == 1) head = "Crack! It felt that!";
     else if (pal.form == BD_EGG && pal.day == 2) head = "Two eyes! Who is it?";
     else if (streak > 0 && streak % 7 == 0) {
-        snprintf(buf, sizeof(buf), "%d days in a row!", streak);
+        snprintf(buf, sizeof(buf), bd_tr("%d days in a row!"), streak);
         head = buf;
     }
-    title(head, 6, &bd_font_bold, INK);
-    pal_add(84, look_of(pal));
+    title(head, 6, BOLD, INK);
+    pal_add(AT(84, 78), look_of(pal));
     pal_dress();
     pal_happy(60);
 
-    lv_obj_t *card = frame(box(s_scr, 5, 87, 110, 51, CARD, 2), 1, INK);
-    snprintf(buf, sizeof(buf), "%s %s", pal_name(pal.slot),
-             s_save.name[pal.slot] == BD_NAME_UNSET ? "wonders:" : "asks:");
-    lv_obj_set_pos(text(card, buf, &bd_font_bold, CORAL), 6, 4);
-    lv_obj_t *q = text(card, PICK(HABIT->question, total - 1), &bd_font_small, INK);
+    lv_obj_t *card = frame(box(s_scr, 5, AT(87, 81), 110, AT(51, 58), CARD, 2), 1, INK);
+    if (s_save.name[pal.slot] == BD_NAME_UNSET) snprintf(buf, sizeof(buf), "%s", bd_tr("Talk about it:"));
+    else snprintf(buf, sizeof(buf), "%s", named("%s asks:", pal.slot, "", BOLD, 98));
+    lv_obj_set_pos(text(card, buf, BOLD, CORAL), 6, AT(4, 3));
+    lv_obj_t *q = text(card, wrap(PICK(HABIT->question, total - 1), 100), SMALL, INK);
     lv_obj_set_width(q, 100);
     lv_obj_set_pos(q, 6, 16);
     ok_pill(141, "I told someone!", 0xFFFFFF, INK);
@@ -1186,7 +1313,17 @@ static void show_reward(void) {
 
 // ------------------------------------------------------------------------- name, collection
 
-static void name_refresh(void) { lv_label_set_text(w.c, BD_NAMES[s_pick]); }
+// A name typed on the website for this kind of monster stands after the app's own names.
+static const char *typed_name(void) { return bd_own_text(s_own, s_save.species[s_name_slot]); }
+
+static void name_refresh(void) {
+    const char *name = s_pick == BD_NAME_OWN ? typed_name() : bd_tr(BD_NAMES[s_pick]);
+    const lv_font_t *font = font_for(name, BIG);
+    lv_point_t size;
+    lv_text_get_size(&size, name, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    lv_label_set_text(w.c, name);
+    lv_obj_set_style_text_font(w.c, size.x > 76 ? BOLD : font, 0);     // the box is 80 wide
+}
 
 static bool name_taken(int name) {
     for (int i = 0; i < BD_MONSTERS; i++) if (s_save.name[i] == name) return true;
@@ -1197,16 +1334,18 @@ static void show_name(int slot, bool from_settings) {
     s_name_slot = slot;
     s_name_from_settings = from_settings;
     s_pick = s_save.name[slot];
+    if (s_pick == BD_NAME_OWN && !typed_name()) s_pick = slot;
+    if (s_pick == BD_NAME_UNSET && typed_name()) s_pick = BD_NAME_OWN;
     if (s_pick == BD_NAME_UNSET) {
         for (s_pick = 0; name_taken(s_pick); ) s_pick++;      // twice as many names as monsters
     }
     bd_pal_t pal = { .slot = slot, .form = BD_BABY };
     if (from_settings) pal = current();
     screen_begin(BD_SCR_NAME, 0xBFE8DD);
-    title("What is my name?", 7, &bd_font_bold, INK);
+    title("What is my name?", 7, BOLD, INK);
     pal_add(84, look_of(pal));
     frame(box(s_scr, 20, 90, 80, 23, CARD, 2), 1, INK);
-    w.c = title("", 94, &bd_font_big, CORAL);
+    w.c = title("", AT(94, 97), BIG, CORAL);
     name_refresh();
     key_hint(120, NULL, NULL, "more names", INK);
     ok_pill(136, "That's me!", GOLD, INK);
@@ -1215,11 +1354,11 @@ static void show_name(int slot, bool from_settings) {
 // Choosing an egg: its riddle hints at the animal inside, so there is something to read and guess.
 static void egg_refresh(void) {
     screen_begin(BD_SCR_EGG, 0xFFE9C9);
-    title(s_save.picked == 0 ? "Pick your first egg!" : "Pick a new egg!", 7, &bd_font_bold, INK);
-    pal_add(74, (look_t){ .species = s_pick, .form = BD_EGG, .day = 0 });
-    lv_obj_t *card = frame(box(s_scr, 7, 81, 106, 37, CARD, 2), 1, INK);
-    lv_obj_t *clue = text(card, BD_CLUES[s_pick], &bd_font_small, INK);
-    lv_obj_set_width(clue, 96);
+    title(s_save.picked == 0 ? "Pick your first egg!" : "Pick a new egg!", 7, BOLD, INK);
+    pal_add(AT(74, 73), (look_t){ .species = s_pick, .form = BD_EGG, .day = 0 });
+    lv_obj_t *card = frame(box(s_scr, 7, AT(81, 78), 106, AT(37, 43), CARD, 2), 1, INK);
+    lv_obj_t *clue = text(card, wrap(BD_CLUES[s_pick], 98), SMALL, INK);
+    lv_obj_set_width(clue, AT(96, 100));
     lv_obj_set_style_text_align(clue, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(clue, LV_ALIGN_CENTER, 0, 1);
     if (s_save.picked < BD_MONSTERS - 1) key_hint(123, NULL, NULL, "more eggs", INK);
@@ -1260,13 +1399,13 @@ static void show_album(void) {
     screen_begin(BD_SCR_ALBUM, open ? 0xBFE8DD : 0xC9D6DF);
     if (open) {
         const bd_pal_t pal = slot_pal(slot);
-        title(pal.form == BD_EGG ? "Mystery egg" : pal_name(slot), 5, &bd_font_big, INK);
-        pal_add(80, look_of(pal));
-        title(pal.form == BD_EGG ? "Who is in there?" : BD_SPECIES[s_save.species[slot]], 84,
-              &bd_font_bold, INK);
-        if (pal.form == BD_SUPER) snprintf(buf, sizeof(buf), "Super after %d days!", BD_CYCLE);
-        else snprintf(buf, sizeof(buf), "Day %d of %d", pal.day, BD_CYCLE);
-        title(buf, 95, &bd_font_small, 0x1C7466);
+        title(pal.form == BD_EGG ? "Mystery egg" : pal_name(slot), 5, BIG, INK);
+        pal_add(AT(80, 77), look_of(pal));
+        title(pal.form == BD_EGG ? "Who is in there?" : BD_SPECIES[s_save.species[slot]], AT(84, 80),
+              BOLD, INK);
+        if (pal.form == BD_SUPER) snprintf(buf, sizeof(buf), bd_tr("Super after %d days!"), BD_CYCLE);
+        else snprintf(buf, sizeof(buf), bd_tr("Day %d of %d"), pal.day, BD_CYCLE);
+        title(buf, AT(95, 93), SMALL, 0x1C7466);
         for (int form = 0; form < 4; form++) {
             lv_obj_t *cell = box(s_scr, 5 + form * 28, 106, 26, 26, form <= (int)pal.form ? CARD : 0xA9D6CB, 2);
             frame(cell, form == (int)pal.form ? 2 : 1, form == (int)pal.form ? INK : MUTED);
@@ -1275,18 +1414,18 @@ static void show_album(void) {
             if (form > (int)pal.form) silhouette(mini, 0x7FB5A8);
         }
     } else {
-        title("???", 5, &bd_font_big, INK);
+        title("???", 5, BIG, INK);
         pal_add(84, (look_t){ .species = slot, .form = BD_EGG, .day = 0 });
         silhouette(w.pal, 0x7D92A2);
         image(s_scr, &bd_img_lock, 53, 58);
         const int left = slot * BD_CYCLE - total;
-        if (left > 0) snprintf(buf, sizeof(buf), left == 1 ? "%d more day" : "%d more days", left);
-        else snprintf(buf, sizeof(buf), "Come back tomorrow");
-        title(buf, 98, &bd_font_bold, INK);
-        title("to pick this egg!", 110, &bd_font_bold, INK);
+        if (left > 0) snprintf(buf, sizeof(buf), bd_tr(left == 1 ? "%d more day" : "%d more days"), left);
+        else snprintf(buf, sizeof(buf), "%s", bd_tr("Come back tomorrow"));
+        title(buf, 98, BOLD, INK);
+        title("to pick this egg!", 110, BOLD, INK);
     }
-    key_hint(136, NULL, NULL, "more monsters", INK);
-    title("OK: back", 147, &bd_font_small, INK);
+    key_hint(AT(136, 133), NULL, NULL, "more monsters", INK);
+    title("OK: back", 147, SMALL, INK);
 }
 
 // The collection: four pages of eight. One cursor walks through all of them, so the three keys
@@ -1299,7 +1438,7 @@ static void show_book(void) {
     int found = 0;
     char buf[48];
     screen_begin(BD_SCR_BOOK, 0xBFE8DD);
-    title(PAGES[page], 5, &bd_font_bold, INK);
+    title(PAGES[page], AT(5, 4), BOLD, INK);
     for (int i = 0; i < 8; i++) {
         const int n = page * 8 + i;
         const bool picked = page == 0 && i < s_save.picked, on = n == s_pick;
@@ -1315,14 +1454,14 @@ static void show_book(void) {
         if (!have && !picked) silhouette(o, 0x7FB5A8);
         if (page && bd_worn(&s_save, slot) == n - BD_MONSTERS) image(cell, &bd_img_check, 18, 1);
     }
-    snprintf(buf, sizeof(buf), "%d of 8 found", found);
-    title(buf, 15, &bd_font_small, CORAL);
+    snprintf(buf, sizeof(buf), bd_tr("%d of 8 found"), found);
+    title(buf, 15, SMALL, CORAL);
 
     const char *name = "???", *help = "Keep going to find it";
     if (page == 0 && s_pick < s_save.picked) {
         const bool egg = slot_pal(s_pick).form == BD_EGG;
-        if (egg) snprintf(buf, sizeof(buf), "Mystery egg");
-        else snprintf(buf, sizeof(buf), "%s, %s", pal_name(s_pick), BD_SPECIES[s_save.species[s_pick]]);
+        if (egg) snprintf(buf, sizeof(buf), "%s", bd_tr("Mystery egg"));
+        else snprintf(buf, sizeof(buf), "%s", named("%s, %s", s_pick, bd_tr(BD_SPECIES[s_save.species[s_pick]]), BOLD, TITLE_W));
         name = buf;
         help = "OK: look closer";
     } else if (page == 0) {
@@ -1331,11 +1470,11 @@ static void show_book(void) {
         name = BD_THINGS[item];
         help = bd_worn(&s_save, slot) == item ? "OK: take it off" : "OK: put it on";
     }
-    title(name, 92, &bd_font_bold, INK);
-    title(help, 104, &bd_font_small, 0x1C7466);
+    title(name, 92, BOLD, INK);
+    title(help, 104, SMALL, 0x1C7466);
     for (int i = 0; i < BOOK_CELLS / 8; i++) box(s_scr, 43 + i * 9, 118, 6, 6, i == page ? CORAL : CARD, 1);
     key_hint(129, NULL, NULL, "next  Hold: page", INK);
-    title("Hold OK: back", 142, &bd_font_small, INK);
+    title("Hold OK: back", 142, SMALL, INK);
 }
 
 static void book_ok(void) {
@@ -1360,6 +1499,10 @@ static void book_ok(void) {
 // First screen after switching on, and after catch-up ticks. The power may have gone during
 // a celebration, so finish an uncelebrated growth step or a missing name before going home.
 static void resume(void) {
+    if (!s_save.lang && !s_save.picked) {                     // brand new; older records stay English
+        lang_pick(BD_LANG_EN);
+        return;
+    }
     s_quiet_growth = true;
     advance();
 }
@@ -1369,30 +1512,30 @@ static void clock_refresh(void) {
     const int hour = bd_hour_of(s_clock);
     const bd_date_t d = bd_date_from_day(day);
     screen_begin(BD_SCR_CLOCK, 0xBFE8DD);
-    title(s_clock_hour ? "What time is it?" : "What day is it?", 6, &bd_font_bold, INK);
+    title(s_clock_hour ? "What time is it?" : "What day is it?", 6, BOLD, INK);
 
     lv_obj_t *card = box(s_scr, 17, 20, 86, 68, CARD, 2);
     frame(card, s_clock_hour ? 1 : 2, s_clock_hour ? FAINT : INK);
     char buf[32];
-    snprintf(buf, sizeof(buf), "%s %d", BD_MONTHS[d.month - 1], d.year);
-    lv_obj_align(text(card, buf, &bd_font_small, CORAL), LV_ALIGN_TOP_MID, 0, 7);
+    month_name(buf, sizeof(buf), d);
+    lv_obj_align(text(card, buf, SMALL, CORAL), LV_ALIGN_TOP_MID, 0, AT(7, 4));
     snprintf(buf, sizeof(buf), "%d", d.day);
     lv_obj_align(text(card, buf, &bd_font_huge, INK), LV_ALIGN_TOP_MID, 0, 22);
-    lv_obj_align(text(card, BD_WEEKDAYS[bd_weekday(day)], &bd_font_bold, INK), LV_ALIGN_BOTTOM_MID, 0, -4);
+    lv_obj_align(text(card, BD_WEEKDAYS[bd_weekday(day)], BOLD, INK), LV_ALIGN_BOTTOM_MID, 0, AT(-4, -3));
 
     lv_obj_t *time = box(s_scr, 17, 93, 86, 23, CARD, 2);
     frame(time, s_clock_hour ? 2 : 1, s_clock_hour ? INK : FAINT);
     lv_obj_t *r = row(time, 6);
     image(r, hour >= 6 && hour < 18 ? &bd_img_sun : &bd_img_moon, 0, 0);
-    snprintf(buf, sizeof(buf), "%d %s", hour % 12 ? hour % 12 : 12, hour < 12 ? "am" : "pm");
-    text(r, buf, &bd_font_bold, INK);
+    snprintf(buf, sizeof(buf), bd_tr(hour < 12 ? "%d am" : "%d pm"), hour % 12 ? hour % 12 : 12);
+    text(r, buf, BOLD, INK);
     lv_obj_center(r);
 
     const int mid = s_clock_hour ? 104 : 54;
     image(s_scr, &bd_img_up, 107, mid - 7);
     image(s_scr, &bd_img_down, 107, mid + 3);
     ok_pill(122, s_clock_hour ? "Yes, set it!" : "Yes, today!", GOLD, INK);
-    title(s_clock_hour ? "Hold: 6 hours" : "Hold: a month", 142, &bd_font_small, INK);
+    title(s_clock_hour ? "Hold: 6 hours" : "Hold: a month", 142, SMALL, INK);
 }
 
 static void show_clock(void) {
@@ -1430,27 +1573,51 @@ static void clock_ok(void) {
 
 // --------------------------------------------------------------------------------- settings
 
-enum { SET_BOOK = 0, SET_HABIT, SET_SOUND, SET_NAME, SET_BACKUP, SET_WIFI, SET_CLOCK, SET_BACK, SET_COUNT };
+enum { SET_BOOK = 0, SET_HABIT, SET_SOUND, SET_NAME, SET_BACKUP, SET_WIFI, SET_CLOCK, SET_LANG, SET_BACK, SET_COUNT };
 
 static void show_settings(void) {
     screen_begin(BD_SCR_SETTINGS, PAPER);
-    title("Menu", 5, &bd_font_bold, INK);
-    char name[32], habit[32];
+    title("Menu", AT(5, 4), BOLD, INK);
+    char name[48], habit[48];
     const int slot = current().slot;
-    snprintf(habit, sizeof(habit), "Habit: %s", HABIT->name);
-    snprintf(name, sizeof(name), "Name: %s",
-             s_save.name[slot] == BD_NAME_UNSET ? "still an egg" : pal_name(slot));
+    snprintf(habit, sizeof(habit), bd_tr("Habit: %s"), bd_tr(HABIT->name));
+    if (s_save.name[slot] == BD_NAME_UNSET) snprintf(name, sizeof(name), bd_tr("Name: %s"), bd_tr("still an egg"));
+    else if (font_for(pal_name(slot), SMALL) != SMALL) snprintf(name, sizeof(name), "Name");      // the English rows are too low for it
+    else snprintf(name, sizeof(name), "%s", named("Name: %s", slot, "", SMALL, 98));
     const char *const rows[SET_COUNT] = {
         "Collection", habit, s_save.sound ? "Sound: on" : "Sound: off", name, "Backup",
-        bd_plat_wifi_known() ? "Wi-Fi clock: on" : "Wi-Fi clock: set up", "Day and time", "Back",
+        bd_plat_wifi_known() ? "Wi-Fi clock: on" : "Wi-Fi clock: set up", "Day and time",
+        "Language: English", "Back",
     };
-    for (int i = 0; i < SET_COUNT; i++) {
+    // All rows fit in English; the taller ones of the other languages move along with the choice.
+    const int fit = AT(SET_COUNT, 7), pitch = AT(13, 16), first = s_pick < fit - 1 ? 0 : s_pick == SET_COUNT - 1 ? s_pick - fit + 1 : s_pick - fit + 2;
+    for (int i = first; i < first + fit; i++) {
         const bool on = i == s_pick;
-        lv_obj_t *r = frame(box(s_scr, 8, 17 + i * 14, 104, 13, on ? GOLD : CARD, 2), 1, on ? INK : FAINT);
-        lv_obj_align(text(r, rows[i], &bd_font_small, INK), LV_ALIGN_TOP_MID, 0, 3);
+        lv_obj_t *r = frame(box(s_scr, 8, AT(16, 18) + (i - first) * pitch, 104, pitch - 1, on ? GOLD : CARD, 2), 1, on ? INK : FAINT);
+        lv_obj_align(text(r, rows[i], SMALL, INK), LV_ALIGN_TOP_MID, 0, AT(2, 1));
     }
-    key_hint(134, NULL, NULL, "choose", MUTED);
-    title("OK to open", 145, &bd_font_small, MUTED);
+    key_hint(AT(135, 131), NULL, NULL, "choose", MUTED);
+    title("OK to open", AT(146, 145), SMALL, MUTED);
+}
+
+// Every language is written in itself. The first screen of a new device; later in the menu.
+static void show_lang(void) {
+    screen_begin(BD_SCR_LANG, 0xBFE8DD);
+    title("Language", AT(9, 11), BOLD, INK);
+    for (int i = 0; i < BD_LANGS; i++) {
+        const bool on = i == s_pick;
+        lv_obj_t *r = frame(box(s_scr, 14, 30 + i * 24, 92, 20, on ? GOLD : CARD, 2), on ? 2 : 1, on ? INK : MUTED);
+        const char *line = bd_tr_to((bd_lang_t)i, "Language: English"), *name = strstr(line, i ? "：" : ": ");
+        lv_obj_center(text(r, name + (i ? 3 : 2), i ? FONT[i] : &bd_font_bold, INK));
+    }
+    key_hint(AT(130, 129), NULL, NULL, "choose", INK);
+    title("OK to choose", 145, SMALL, INK);
+}
+
+static void lang_pick(int lang) {
+    s_pick = lang;
+    bd_lang_set((bd_lang_t)lang);                             // the screen shows at once what it means
+    show_lang();
 }
 
 // A grown-up chooses what a tick stands for. The ticks and monsters collected so far stay.
@@ -1458,16 +1625,16 @@ static void show_habit(void) {
     const bd_habit_t *h = &BD_HABIT[s_pick];
     char buf[32];
     screen_begin(BD_SCR_HABIT, 0xBFE8DD);
-    title("What earns a tick?", 7, &bd_font_bold, INK);
+    title("What earns a tick?", 7, BOLD, INK);
     pal_add(71, look_of(current()));
     lv_obj_t *card = frame(box(s_scr, 7, 74, 106, 44, CARD, 2), 1, INK);
-    lv_obj_t *name = text(card, h->name, &bd_font_big, CORAL);
-    lv_obj_align(name, LV_ALIGN_TOP_MID, 0, 2);
-    lv_obj_t *goal = text(card, h->goal, &bd_font_small, INK);
-    lv_obj_set_width(goal, 98);
+    lv_obj_t *name = text(card, h->name, BIG, CORAL);
+    lv_obj_align(name, LV_ALIGN_TOP_MID, 0, AT(2, 3));
+    lv_obj_t *goal = text(card, wrap(h->goal, 98), SMALL, INK);
+    lv_obj_set_width(goal, AT(98, 100));
     lv_obj_set_style_text_align(goal, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(goal, LV_ALIGN_TOP_MID, 0, 21);
-    snprintf(buf, sizeof(buf), "%d of %d", s_pick + 1, BD_HABITS);
+    lv_obj_align(goal, LV_ALIGN_TOP_MID, 0, AT(21, 16));
+    snprintf(buf, sizeof(buf), bd_tr("%d of %d"), s_pick + 1, BD_HABITS);
     key_hint(122, NULL, NULL, buf, INK);
     ok_pill(136, s_pick == s_save.habit ? "Keep this one" : "Take this one", GOLD, INK);
 }
@@ -1478,20 +1645,25 @@ static void show_backup(void) {
     enum { SIZE = 106 };
     char code[BD_BACKUP_MAX_TEXT], buf[48];
     store();                                                  // the photo and the flash agree
-    const int len = bd_backup_encode(&s_save, code), total = bd_total(&s_save);
+    const int len = bd_backup_encode(&s_save, s_own, code), total = bd_total(&s_save);
     const bd_date_t d = bd_date_from_day(today());
     screen_begin(BD_SCR_BACKUP, 0xFFFFFF);
-    title("Take a photo!", 7, &bd_font_bold, INK);
+    title("Take a photo!", 7, BOLD, INK);
     lv_obj_t *qr = lv_qrcode_create(s_scr);
     lv_qrcode_set_size(qr, SIZE);
     lv_obj_set_pos(qr, (BD_W - SIZE) / 2, 23);
-    if (lv_qrcode_update(qr, code, (uint32_t)len) != LV_RESULT_OK) {
-        lv_obj_delete(qr);
-        title("Please try again.", 73, &bd_font_small, 0xE8483F);
+    lv_result_t drawn = lv_qrcode_update(qr, code, (uint32_t)len);
+    if (drawn != LV_RESULT_OK) {                              // after many years: without the typed names
+        drawn = lv_qrcode_update(qr, code, (uint32_t)bd_backup_encode(&s_save, NULL, code));
     }
-    snprintf(buf, sizeof(buf), "%d days, %d %.3s %d", total, d.day, BD_MONTHS[d.month - 1], d.year);
-    title(buf, 134, &bd_font_small, INK);
-    title("OK: back", 146, &bd_font_small, MUTED);
+    if (drawn != LV_RESULT_OK) {
+        lv_obj_delete(qr);
+        title("Please try again.", 73, SMALL, 0xE8483F);
+    }
+    if (bd_lang() == BD_LANG_EN) snprintf(buf, sizeof(buf), "%d days, %d %.3s %d", total, d.day, BD_MONTHS[d.month - 1], d.year);
+    else snprintf(buf, sizeof(buf), "%d%s  %d/%d/%d", total, bd_lang() == BD_LANG_JA ? "日" : "天", d.year, d.month, d.day);
+    title(buf, 134, SMALL, INK);
+    title("OK: back", 146, SMALL, MUTED);
 }
 
 // The phone joins the device's own network by scanning the code; the page it opens asks for the
@@ -1503,42 +1675,42 @@ static void show_wifi(void) {
     const bool open = s_wifi == BD_WIFI_READY || s_wifi == BD_WIFI_REFUSED || s_wifi == BD_WIFI_NO_TIME;
     screen_begin(BD_SCR_WIFI, open ? 0xFFFFFF : 0xBFE8DD);
     if (open) {
-        title(s_wifi == BD_WIFI_READY ? "For a grown-up" : "Please try again", 6, &bd_font_bold,
+        title(s_wifi == BD_WIFI_READY ? "For a grown-up" : "Please try again", AT(6, 5), BOLD,
               s_wifi == BD_WIFI_READY ? INK : 0xC63A32);
         title(s_wifi == BD_WIFI_REFUSED ? "Check the password"
               : s_wifi == BD_WIFI_NO_TIME ? "No internet time"
-              : "Scan with a phone:", 18, &bd_font_small, INK);
+              : "Scan with a phone:", 18, SMALL, INK);
         snprintf(buf, sizeof(buf), "WIFI:T:WPA;S:" BD_WIFI_AP ";P:%s;;", bd_plat_wifi_key());
         lv_obj_t *qr = lv_qrcode_create(s_scr);
         lv_qrcode_set_size(qr, SIZE);
-        lv_obj_set_pos(qr, (BD_W - SIZE) / 2, 31);
+        lv_obj_set_pos(qr, (BD_W - SIZE) / 2, AT(31, 30));
         if (lv_qrcode_update(qr, buf, (uint32_t)strlen(buf)) != LV_RESULT_OK) lv_obj_delete(qr);
-        title("Wi-Fi: " BD_WIFI_AP, 100, &bd_font_small, INK);
-        snprintf(buf, sizeof(buf), "Password: %s", bd_plat_wifi_key());
-        title(buf, 110, &bd_font_small, INK);
-        title("Then pick your Wi-Fi", 122, &bd_font_small, CORAL);
-        title("at 192.168.4.1", 132, &bd_font_small, CORAL);
-        title("OK: stop", 147, &bd_font_small, MUTED);
+        title("Wi-Fi: " BD_WIFI_AP, AT(100, 98), LATIN, INK);
+        snprintf(buf, sizeof(buf), bd_tr("Password: %s"), bd_plat_wifi_key());
+        title(buf, AT(110, 109), SMALL, INK);
+        title("Then pick your Wi-Fi", 122, SMALL, CORAL);
+        title("at 192.168.4.1", AT(132, 134), SMALL, CORAL);
+        title("OK: stop", 147, SMALL, MUTED);
         return;
     }
     if (s_wifi == BD_WIFI_DONE) {
         const int64_t now = now_or_guess();
         const bd_date_t d = bd_date_from_day(bd_day_of(now));
-        title("The clock is right!", 28, &bd_font_bold, INK);
-        snprintf(buf, sizeof(buf), "%.3s %d %.3s", BD_WEEKDAYS[bd_weekday(bd_day_of(now))], d.day,
-                 BD_MONTHS[d.month - 1]);
-        title(buf, 50, &bd_font_big, CORAL);
+        title("The clock is right!", 28, BOLD, INK);
+        if (bd_lang() == BD_LANG_EN) snprintf(buf, sizeof(buf), "%.3s %d %.3s", BD_WEEKDAYS[bd_weekday(bd_day_of(now))], d.day, BD_MONTHS[d.month - 1]);
+        else snprintf(buf, sizeof(buf), "%d月%d日 %s", d.month, d.day, bd_tr(BD_WEEKDAYS[bd_weekday(bd_day_of(now))]));
+        title(buf, AT(50, 54), BIG, CORAL);
         snprintf(buf, sizeof(buf), "%02d:%02d", bd_hour_of(now), (int)(now / 60 % 60));
         title(buf, 70, &bd_font_big, CORAL);
-        title("Now it sets itself.", 98, &bd_font_small, INK);
+        title("Now it sets itself.", 98, SMALL, INK);
         ok_pill(130, "Great!", GOLD, INK);
         return;
     }
     title(s_wifi == BD_WIFI_FAULT ? "No Wi-Fi" : s_wifi == BD_WIFI_JOINING ? "Joining..."
-          : "Starting Wi-Fi...", 62, &bd_font_bold, INK);
+          : "Starting Wi-Fi...", 62, BOLD, INK);
     title(s_wifi == BD_WIFI_FAULT ? "Switch off and on,\nthen try again." : "Just a few seconds.",
-          78, &bd_font_small, INK);
-    title("OK: stop", 147, &bd_font_small, MUTED);
+          78, SMALL, INK);
+    title("OK: stop", 147, SMALL, MUTED);
 }
 
 static void wifi_tick(void) {
@@ -1572,6 +1744,10 @@ static void settings_ok(void) {
         break;
     case SET_CLOCK:
         show_clock();
+        break;
+    case SET_LANG:
+        s_pick = bd_lang();
+        show_lang();
         break;
     case SET_HABIT:
         s_pick = s_save.habit;
@@ -1649,7 +1825,7 @@ void bd_ui_key(bd_key_t key, bd_key_ev_t event) {
         break;
     case BD_SCR_NAME:
         if (move) {
-            step_pick(-dir, BD_NAME_COUNT);
+            step_pick(-dir, BD_NAME_COUNT + (typed_name() ? 1 : 0));
             name_refresh();
         } else if (ok) {
             s_save.name[s_name_slot] = (uint8_t)s_pick;
@@ -1733,6 +1909,21 @@ void bd_ui_key(bd_key_t key, bd_key_ev_t event) {
     case BD_SCR_BACKUP:
         if (ok || back) show_home();
         break;
+    case BD_SCR_LANG:
+        if (move) {
+            step_pick(-dir, BD_LANGS);
+            lang_pick(s_pick);
+        } else if (ok) {
+            s_save.lang = (unsigned)s_pick + 1;
+            store();
+            sfx(BD_SFX_CHIRP);
+            resume();
+        } else if (back && s_save.lang) {                     // leaves without a change
+            bd_lang_set((bd_lang_t)(s_save.lang - 1));
+            s_pick = SET_LANG;
+            show_settings();
+        }
+        break;
     case BD_SCR_WIFI:
         if (ok || back) wifi_close();
         break;
@@ -1760,8 +1951,10 @@ static void on_tick(lv_timer_t *timer) {
     confetti_tick();
 }
 
-void bd_ui_start(const bd_save_t *save) {
+void bd_ui_start(const bd_save_t *save, const bd_own_t *own) {
     s_save = *save;
+    s_own = own;
+    bd_lang_set(s_save.lang ? (bd_lang_t)(s_save.lang - 1) : BD_LANG_EN);
     if (!s_timer) s_timer = lv_timer_create(on_tick, TICK_MS, NULL);
     // The power was off: carry on from the best guess instead of asking anybody.
     const int64_t now = bd_plat_now(), guess = bd_guess_clock(&s_save, now, bd_plat_build_time());

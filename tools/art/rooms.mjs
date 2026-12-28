@@ -87,11 +87,16 @@ const PAINT = {
     windowAt(p, 42, 7, 14, 12, time, null);
     // towel
     p.part(rect(40, 27, 18, 2), steel, { shade: 0 }); p.part(rect(42, 28, 14, 17), pink, { shade: 1 }); p.fill(rect(42, 39, 14, 2), W);
-    // bath and shower
-    p.part(stroke([[112, 40], [112, 8], [100, 8]], 1), steel, { shade: 0 }); p.part(rect(96, 9, 9, 3, 1), steel, { shade: 1 }); for (const [x, y] of [[97, 15], [101, 17], [104, 14], [98, 21], [103, 23]]) p.fill(rect(x, y, 1, 2), 0x6ab7ee);
-    p.part(poly([64, 37], [117, 37], [113, 57], [68, 57]), white, { shade: 3 }); p.part(rect(61, 34, 58, 4, 1), white, { shade: 1 }); p.part(any(rect(70, 57, 5, 3), rect(106, 57, 5, 3)), gold, { shade: 0 });
-    for (const [x, r] of [[68, 3], [74, 4], [81, 3.4], [88, 4.4], [95, 3.4]]) p.part(ell(x, 33, r), ramp('#ffffff', '#8fc4e4', '#ffffff', '#d4ecfb'), { shade: 1 });
-    p.part(any(ell(107, 32, 3.4, 2.6), ell(109.5, 28.5, 2.2)), gold, { shade: 1 }); p.set(110, 28, 0x2a1c3a).set(112, 29, 0xe8602a);
+    // washing machine with the duck on top, and a shelf with towels; the only bath is the one of the game
+    p.part(rect(74, 30, 34, 28, 1), white, { shade: 3 }); p.fill(rect(75, 37, 32, 1), white.d);
+    p.fill(rect(77, 33, 9, 2), 0x6ab7ee); for (const [x, c] of [[95, teal], [101, coral]]) p.fill(rect(x, 32, 3, 3), c.b);
+    p.part(ell(90.5, 47, 9, 8.5), steel, { shade: 2 }); p.fill(ell(90.5, 47, 6.5, 6), time === 'night' ? 0x3c6ea8 : 0x74c4f8);
+    p.fill(both(ell(90.5, 47, 6.5, 6), ell(88, 51, 5, 4)), pink.b).fill(both(ell(90.5, 47, 6.5, 6), ell(94, 51, 3.4, 3)), gold.b); p.fill(ell(87.5, 43.5, 1.6, 1.2), W);
+    p.part(ell(83, 27, 5, 3.4), gold, { shade: 1 }); p.part(ell(87, 22.5, 3, 2.8), gold, { shade: 1 }); p.fill(rect(90, 23, 2, 1), coral.b); p.set(88, 22, 0x2a1838);
+    p.part(rect(97, 22, 4, 8, 1), teal, { shade: 1 }); p.part(rect(102, 24, 4, 6, 1), violet, { shade: 1 });
+    p.part(rect(80, 15, 32, 2), wood, { shade: 0 });
+    for (const [y, c] of [[12, teal], [9, pink], [6, gold]]) p.part(rect(84, y, 13, 4, 1), c, { shade: 1 });
+    p.part(rect(101, 8, 7, 7, 1), blue, { shade: 1 });
     rug(p, 58, 77, 34, 8, pink, W);
   },
   bed(p, time) {

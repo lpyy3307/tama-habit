@@ -29,6 +29,8 @@ static int64_t   s_clock = -1;         // local seconds at s_clock_ms
 static uint32_t  s_clock_ms;
 static int64_t   s_confirmed, s_build_time;
 static bd_save_t s_nvs;                // what the device would keep in flash
+static bd_own_t  s_own, s_news;         // typed names: kept, and arriving with an installation
+static bd_own_t  s_backup_own;
 static bd_save_t s_backup;             // the last backup code that was read
 static bool      s_nvs_valid, s_storage_ok = true;
 static bool      s_wifi_known;
@@ -127,7 +129,7 @@ SIM_API void sim_boot(int power_was_off) {
         s_clock = -1;
         s_confirmed = 0;
     }
-    bd_ui_start(&save);
+    bd_ui_start(&save, &s_own);
 }
 
 SIM_API void sim_run(int ms) {
@@ -157,13 +159,26 @@ SIM_API uint8_t *sim_nvs(void) { return (uint8_t *)&s_nvs; }
 SIM_API int sim_nvs_size(void) { return (int)sizeof(s_nvs); }
 SIM_API void sim_nvs_set_valid(int valid) { s_nvs_valid = valid; }
 
+// Typed names, as the website writes them into the app file: fill sim_news(), then call sim_install().
+SIM_API uint8_t *sim_own(void) { return (uint8_t *)&s_own; }
+SIM_API uint8_t *sim_news(void) { return (uint8_t *)&s_news; }
+SIM_API int sim_own_size(void) { return (int)sizeof(s_own); }
+SIM_API int sim_install(void) {
+    if (!s_nvs_valid) bd_save_init(&s_nvs);
+    const bool ok = bd_own_merge(&s_own, &s_news, &s_nvs);
+    s_nvs_valid = s_nvs_valid || ok;
+    return ok;
+}
+
 // A backup is read first and only then, on request, put into the simulated flash.
-SIM_API int sim_read_backup(const char *text) { return bd_backup_decode(text, &s_backup); }
+SIM_API int sim_read_backup(const char *text) { return bd_backup_decode(text, &s_backup, &s_backup_own); }
 SIM_API uint8_t *sim_backup(void) { return (uint8_t *)&s_backup; }
 SIM_API int sim_backup_total(void) { return bd_total(&s_backup); }
 SIM_API double sim_backup_time(void) { return (double)s_backup.last_seen; }
+SIM_API const char *sim_backup_name(int species) { return s_backup_own.of[species].text; }
 SIM_API void sim_open_backup(void) {
     s_nvs = s_backup;
+    s_own = s_backup_own;
     s_nvs_valid = true;
 }
 

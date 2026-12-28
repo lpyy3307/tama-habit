@@ -1,8 +1,9 @@
 // sim/sim_test.c - plays the whole app through its three keys and checks every screen change.
-// Usage: sim_test story|home|collection|habits|keys [directory for PPM screenshots]
+// Usage: sim_test story|home|collection|habits|names|keys [directory for PPM screenshots, or -] [en|hans|hant|ja]
 #include "sim.h"
 #include "bd_backup.h"
 #include "bd_habit.h"
+#include "bd_lang.h"
 #include "bd_pixels.h"
 #include "bd_plat.h"
 #include "bd_synth.h"
@@ -14,6 +15,8 @@
 
 static const char *s_dir;
 static int s_checks;
+static bool s_typed;                   // names in other alphabets are on the screens
+static int s_lang;                     // the whole test runs in this language
 
 #define CHECK(cond) do { s_checks++; if (!(cond)) { \
     fprintf(stderr, "FAIL %s:%d: %s (screen %d, total %d)\n", __FILE__, __LINE__, #cond, \
@@ -37,11 +40,27 @@ static void check_labels(lv_obj_t *obj) {
         a.x1 = mid - size.x / 2;
         a.x2 = mid + size.x / 2;
     }
+    if (font->line_height == 13) {                      // Chinese and Japanese: rows 1 to 11, g and y reach 12
+        a.y1++;
+        a.y2 -= strpbrk(str, "gjpqy") ? 0 : 1;
+        for (const char *c = str; bd_lang() != BD_LANG_EN && !s_typed && *c; c++) {   // no English left over
+            if (!strncmp(c, "Wi-Fi", 5)) c += 5;
+            if (!(((unsigned)*c | 32) - 'a' < 26 && ((unsigned)c[1] | 32) - 'a' < 26 && *c) || !strncmp(c, "OK", 2)) continue;
+            fprintf(stderr, "still English: '%s'\n", str);
+            CHECK(false);
+        }
+    }
     // The small letters leave two rows empty, and two more without g, j, p, q, y or a comma.
     if (font->line_height == 11) a.y2 -= strpbrk(str, "gjpqy,;") ? 2 : 4;
-    bool ok = a.x1 >= p.x1 && a.x2 <= p.x2 + 1 && a.y1 >= p.y1 && a.y2 <= p.y2;       // the last column is a gap
+    int rows = 1;                                       // a title never breaks by itself
+    for (const char *c = str; *c; c++) rows += *c == '\n';
+    bool ok = (!title || size.y <= rows * (font->line_height + 1)) && a.x1 >= p.x1 && a.x2 <= p.x2 + 1 && a.y1 >= p.y1 && a.y2 <= p.y2;       // the last column is a gap
     for (int32_t y = a.y1; y <= a.y2; y++) {
         ok = ok && a.x1 >= bd_corner(y) && a.x2 <= BD_W - bd_corner(y);
+    }
+    if (!ok && getenv("BD_LIST")) {                     // shows every text that is too long, not only the first
+        printf("too long on screen %d: '%s' x %d..%d y %d..%d\n", sim_screen(), str, (int)a.x1, (int)a.x2, (int)a.y1, (int)a.y2);
+        return;
     }
     if (!ok) fprintf(stderr, "label '%s' does not fit: x %d..%d y %d..%d\n", str, (int)a.x1,
                      (int)a.x2, (int)a.y1, (int)a.y2);
@@ -76,6 +95,24 @@ static void hold(bd_key_t k)  { sim_key(k, BD_EV_PRESS); sim_run(500); sim_key(k
 static bool until(bd_screen_t id, int ms) {
     for (; ms > 0 && sim_screen() != (int)id; ms -= 50) sim_run(50);
     return sim_screen() == (int)id;
+}
+
+// A brand new device first asks for the language, then for an egg.
+static void first_start(void) {
+    CHECK(sim_screen() == BD_SCR_LANG && bd_lang() == BD_LANG_EN);
+    hold(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_LANG);                 // cannot be skipped
+    for (int i = 0; i < BD_LANGS + s_lang; i++) click(BD_KEY_DOWN);
+    CHECK((int)bd_lang() == s_lang);
+    shot("00-language");
+    click(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_EGG && bd_ui_save()->lang == s_lang + 1);
+}
+
+// An empty record of somebody who has chosen the language.
+static void fresh(bd_save_t *s) {
+    bd_save_init(s);
+    s->lang = (unsigned)(s_lang + 1) & 7;
 }
 
 // From home into the calendar, where OK ticks today.
@@ -114,7 +151,7 @@ static int presents(void) {
 }
 
 // Rows of the menu, in the order of SET_* in bd_ui.c.
-enum { MENU_BOOK, MENU_HABIT, MENU_SOUND, MENU_NAME, MENU_BACKUP, MENU_WIFI, MENU_CLOCK };
+enum { MENU_BOOK, MENU_HABIT, MENU_SOUND, MENU_NAME, MENU_BACKUP, MENU_WIFI, MENU_CLOCK, MENU_LANG, MENU_BACK };
 
 static void settings(int item) {
     CHECK(sim_screen() == BD_SCR_HOME);
@@ -150,7 +187,8 @@ static void walkthrough(void) {
     // fourth one is the dragon's.
     sim_boot(1);
     sim_run(100);
-    CHECK(sim_screen() == BD_SCR_EGG && sim_confirmed() == 0);
+    CHECK(sim_confirmed() == 0);
+    first_start();
     shot("02b-pick-egg");
     for (int i = 0; i < BD_MONSTERS + 3; i++) click(BD_KEY_DOWN);
     hold(BD_KEY_OK);
@@ -161,7 +199,7 @@ static void walkthrough(void) {
     CHECK(bd_ui_save()->picked == 1 && bd_ui_save()->species[0] == 3);
     CHECK(bd_day_of((int64_t)sim_now()) == bd_day_from_date(2026, 12, 23));
     CHECK(bd_hour_of((int64_t)sim_now()) == 16);
-    CHECK(sim_save_count() == 1);
+    CHECK(sim_save_count() == 2);
     sim_run(300);
     shot("03-home-guess");                              // says that it needs Wi-Fi
     wifi_setup();
@@ -329,6 +367,23 @@ static void walkthrough(void) {
     click(BD_KEY_UP); click(BD_KEY_DOWN);
     click(BD_KEY_OK);
     CHECK(sim_screen() == BD_SCR_HOME && (int64_t)sim_now() - was < 60);
+
+    // Another language and back again; leaving the list keeps the old one.
+    settings(MENU_LANG);
+    CHECK(sim_screen() == BD_SCR_LANG && (int)bd_lang() == s_lang);
+    click(BD_KEY_DOWN);
+    CHECK((int)bd_lang() == (s_lang + 1) % BD_LANGS);
+    hold(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_SETTINGS && (int)bd_lang() == s_lang);
+    shot("19b-settings-end");
+    click(BD_KEY_OK); click(BD_KEY_UP); click(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_HOME && (int)bd_lang() == (s_lang + BD_LANGS - 1) % BD_LANGS);
+    sim_boot(0);
+    CHECK((int)bd_lang() == (s_lang + BD_LANGS - 1) % BD_LANGS);
+    settings(MENU_LANG); click(BD_KEY_DOWN); click(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_HOME && (int)bd_lang() == s_lang);
+    settings(MENU_BACK);
+    CHECK(sim_screen() == BD_SCR_HOME);
 }
 
 // The backup screen shows a readable code; the decoder brings the same record back.
@@ -340,7 +395,7 @@ static void backup(void) {
     click(BD_KEY_OK);
     CHECK(sim_screen() == BD_SCR_BACKUP);
     shot("29-backup");
-    bd_backup_encode(bd_ui_save(), code);
+    bd_backup_encode(bd_ui_save(), NULL, code);
     const bd_save_t was = *bd_ui_save();
     click(BD_KEY_UP);
     CHECK(sim_screen() == BD_SCR_BACKUP);                 // a stray key does not hide the code
@@ -376,7 +431,7 @@ static void interrupted(void) {
     bd_save_t *nvs = (bd_save_t *)sim_nvs();
     const int32_t today = bd_day_of((int64_t)now);
 
-    bd_save_init(nvs);
+    fresh(nvs);
     nvs->last_seen = (int64_t)now;
     CHECK(bd_pick_egg(nvs, 1));
     for (int i = 1; i <= 2; i++) bd_set_read(nvs, today - i, true);
@@ -446,7 +501,7 @@ static void collection(void) {
 
     // The device in the child's hands: ticks made by the first version of the app. Its
     // first present can only come on day 4, 5 or 6; from day 6 it must be there after the update.
-    bd_save_init(nvs);
+    fresh(nvs);
     CHECK(bd_pick_egg(nvs, 1));
     nvs->name[0] = 2;
     nvs->best_level = 1;
@@ -652,7 +707,7 @@ static void at_home(void) {
     for (int k = 0; k < BD_MONSTERS * 4; k++) {
         static const int DAYS[] = { 2, 3, 7, 14 };
         const int species = k / 4, form = k % 4;
-        bd_save_init(nvs);
+        fresh(nvs);
         CHECK(bd_pick_egg(nvs, species));
         nvs->name[0] = (uint8_t)species;
         nvs->best_level = (uint8_t)form;
@@ -725,11 +780,11 @@ static void tunes(void) {
     }
 }
 
-// The four parts are independent, so that make can run them side by side.
+// The parts are independent, so that make can run them side by side.
 // Every habit is chosen in the menu, then lived with for eight days: all its words must fit.
 static void habits(void) {
     char name[40], code[BD_BACKUP_MAX_TEXT];
-    CHECK(sim_screen() == BD_SCR_EGG);
+    first_start();
     click(BD_KEY_OK);
     CHECK(sim_screen() == BD_SCR_HOME && bd_ui_save()->habit == 0);   // reading, as before
     for (int h = 0; h < BD_HABITS; h++) {
@@ -749,8 +804,9 @@ static void habits(void) {
         CHECK(sim_screen() == BD_SCR_HOME && bd_ui_save()->habit == h && sim_total() == total);
         CHECK(((const bd_save_t *)sim_nvs())->habit == h);
         bd_save_t back;
-        bd_backup_encode(bd_ui_save(), code);
-        CHECK(bd_backup_decode(code, &back) && !memcmp(&back, bd_ui_save(), sizeof(back)));
+        static bd_own_t typed;
+        bd_backup_encode(bd_ui_save(), NULL, code);
+        CHECK(bd_backup_decode(code, &back, &typed) && !memcmp(&back, bd_ui_save(), sizeof(back)));
         for (int day = 0; day < 8; day++) {
             snprintf(name, sizeof(name), "61-habit-%02d-%d", h, day);
             check_layout();
@@ -781,9 +837,128 @@ static void habits(void) {
     CHECK(bd_ui_save()->habit == 0);
 }
 
+// Names typed on the website: the widest ones it allows, on every screen that shows a name.
+static void type_names(const char *name, int width) {
+    static uint32_t id;
+    bd_own_t *news = (bd_own_t *)sim_news();
+    memset(news, 0, sizeof(*news));
+    news->id = ++id;
+    for (int i = 0; i < BD_MONSTERS; i++) {
+        bd_own_name_t *n = &news->of[i];
+        n->len = (uint8_t)strlen(name);
+        strcpy(n->text, name);
+        int g = 0;
+        for (const uint8_t *b = (const uint8_t *)name; *b; b += *b < 128 ? 1 : 3) {
+            if (*b < 128) continue;
+            n->glyph[g].code = (uint16_t)((b[0] & 15) << 12 | (b[1] & 63) << 6 | (b[2] & 63));
+            n->glyph[g].advance = (uint8_t)width;
+            for (int r = 1; r < 12; r++) n->glyph[g].row[r] = r % 11 == 1 || r % 5 == 1 ? 0x7FC0 : 0x4440;
+            g++;
+        }
+    }
+    bd_own_seal(news);
+}
+
+static void names(void) {
+    static const struct { const char *name; int width; } TRY[] = { { "WWWWWWWW", 0 }, { "Mochiko", 0 }, { "鑫龘靐齉爩", 12 }, { "ゐヱゐヱゐ", 12 }, { "Star", 0 } };
+    static const int DAYS[] = { 2, 3, 7, 14 };
+    const int32_t today = bd_day_of((int64_t)sim_now());
+    bd_save_t *nvs = (bd_save_t *)sim_nvs();
+    char file[64], code[BD_BACKUP_MAX_TEXT];
+    s_typed = true;
+    for (int t = 0; t < 5; t++) for (int species = 0; species < BD_MONSTERS; species++) {
+        fresh(nvs);
+        CHECK(bd_pick_egg(nvs, species));
+        for (int i = 1; i < DAYS[1]; i++) bd_set_read(nvs, today - i, true);
+        type_names(TRY[t].name, TRY[t].width);
+        CHECK(sim_install() && !sim_install() && nvs->name[0] == BD_NAME_UNSET);
+        sim_boot(0);
+        tick_today();                                   // it hatches, and the typed name is offered first
+        CHECK(until(BD_SCR_EVOLVE, 6000));
+        sim_run(3300);
+        click(BD_KEY_OK);
+        CHECK(sim_screen() == BD_SCR_NAME);
+        snprintf(file, sizeof(file), "70-typed-%d%d-name", t, species);
+        if (species < 2) shot(file);
+        click(BD_KEY_DOWN); click(BD_KEY_UP);
+        click(BD_KEY_OK);
+        CHECK(nvs->name[0] == BD_NAME_OWN);
+        for (int guard = 0; sim_screen() != BD_SCR_HOME; guard++) {
+            CHECK(guard < 9);
+            sim_run(900);
+            snprintf(file, sizeof(file), "70-typed-%d%d-reward", t, species);
+            if (sim_screen() == BD_SCR_REWARD && species < 2) shot(file);
+            click(BD_KEY_OK);
+        }
+        for (int form = 2; form < 4; form++) {          // growing, with presents on the way
+            memset(nvs->read, 0, sizeof(nvs->read));
+            for (int i = 1; i < DAYS[form]; i++) bd_set_read(nvs, today - i, true);
+            sim_boot(0);
+            for (int guard = 0; sim_screen() != BD_SCR_HOME; guard++) { CHECK(guard < 20); sim_run(3300); check_layout(); click(BD_KEY_OK); }
+            tick_today();
+            CHECK(until(BD_SCR_EVOLVE, 6000));
+            sim_run(3300);
+            snprintf(file, sizeof(file), "70-typed-%d%d-grown%d", t, species, form);
+            if (species < 2) shot(file);
+            nvs->outfit[0] = nvs->outfit[1] = nvs->outfit[2] = 0;
+            for (int guard = 0; sim_screen() != BD_SCR_HOME; guard++) {
+                CHECK(guard < 30);
+                if (sim_screen() == BD_SCR_GIFT && species < 2) { snprintf(file, sizeof(file), "70-typed-%d%d-gift", t, species); shot(file); }
+                sim_run(1000);
+                check_layout();
+                click(BD_KEY_OK);
+            }
+        }
+        hold(BD_KEY_OK);
+        for (int i = 0; i < MENU_NAME; i++) click(BD_KEY_DOWN);
+        snprintf(file, sizeof(file), "70-typed-%d%d-menu", t, species);
+        if (species < 2) shot(file);
+        click(BD_KEY_OK);
+        CHECK(sim_screen() == BD_SCR_NAME);
+        click(BD_KEY_OK);
+        CHECK(sim_screen() == BD_SCR_HOME && nvs->name[0] == BD_NAME_OWN);
+        hold(BD_KEY_UP);
+        CHECK(sim_screen() == BD_SCR_BOOK);
+        snprintf(file, sizeof(file), "70-typed-%d%d-book", t, species);
+        if (species < 6) shot(file);
+        click(BD_KEY_OK);
+        CHECK(sim_screen() == BD_SCR_ALBUM);
+        snprintf(file, sizeof(file), "70-typed-%d%d-album", t, species);
+        if (species < 2) shot(file);
+        click(BD_KEY_OK);
+        hold(BD_KEY_OK);
+        settings(MENU_BACKUP);
+        CHECK(sim_screen() == BD_SCR_BACKUP);
+        check_layout();
+        click(BD_KEY_OK);
+        bd_backup_encode(bd_ui_save(), (const bd_own_t *)sim_own(), code);
+        CHECK(sim_read_backup(code) && !strcmp(sim_backup_name(species), TRY[t].name));
+        memset(sim_own(), 0, (size_t)sim_own_size());   // the names were lost: one of the app's own instead
+        sim_boot(0);
+        settings(MENU_NAME);
+        CHECK(sim_screen() == BD_SCR_NAME);
+        check_layout();
+        click(BD_KEY_OK);
+        CHECK(sim_screen() == BD_SCR_HOME && nvs->name[0] == 0);
+    }
+    // Eleven years and eight long names: the names give way, the ticks do not.
+    fresh(nvs);
+    for (int i = 0; i < BD_MONSTERS; i++) { CHECK(bd_pick_egg(nvs, i)); nvs->name[i] = (uint8_t)i; }
+    memset(nvs->read, 0xFF, sizeof(nvs->read));
+    nvs->best_level = BD_LEVELS;
+    type_names("鑫龘靐齉爩", 12);
+    CHECK(sim_install() && nvs->name[7] == BD_NAME_OWN);
+    sim_boot(0);
+    while (sim_screen() != BD_SCR_HOME) { sim_run(1000); click(BD_KEY_OK); }
+    settings(MENU_BACKUP);
+    shot("71-typed-eleven-years");
+}
+
 int main(int argc, char **argv) {
     const char *part = argc > 1 ? argv[1] : "";
-    s_dir = argc > 2 ? argv[2] : NULL;
+    s_dir = argc > 2 && strcmp(argv[2], "-") ? argv[2] : NULL;
+    static const char *const LANGS[BD_LANGS] = { "en", "hans", "hant", "ja" };
+    if (argc > 3) while (s_lang < BD_LANGS - 1 && strcmp(argv[3], LANGS[s_lang])) s_lang++;
     const int64_t start = (int64_t)bd_day_from_date(2026, 12, 23) * 86400 + 16 * 3600;
     sim_init((double)start);
     if (!strcmp(part, "story")) {
@@ -801,18 +976,23 @@ int main(int argc, char **argv) {
         bd_plat_set_now(start, true);
         sim_nvs_set_valid(1);
         collection();
+    } else if (!strcmp(part, "names")) {
+        bd_plat_set_now(start, true);
+        sim_nvs_set_valid(1);
+        names();
     } else if (!strcmp(part, "habits")) {
         bd_plat_set_now(start, true);
         sim_boot(0);
         habits();
     } else if (!strcmp(part, "keys")) {
         sim_boot(1);
+        first_start();
         click(BD_KEY_OK);
         random_keys();
     } else {
-        fprintf(stderr, "usage: sim_test story|home|collection|habits|keys [screenshot directory]\n");
+        fprintf(stderr, "usage: sim_test story|home|collection|habits|names|keys [screenshot directory or -] [en|hans|hant|ja]\n");
         return 2;
     }
-    printf("sim_test %s: PASS (%d checks)\n", part, s_checks);
+    printf("sim_test %s %s: PASS (%d checks)\n", part, LANGS[s_lang], s_checks);
     return 0;
 }

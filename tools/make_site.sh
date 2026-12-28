@@ -8,7 +8,7 @@ out=${1:-docs}
 mkdir -p "$out/install" "$out/fonts"
 cp -r site/. "$out/"
 cp build/sim/tama-habit.html "$out/play.html"
-cp main/assets/JERSEY-OFL.txt "$out/fonts/"
+cp main/assets/JERSEY-OFL.txt main/assets/FUSION-PIXEL-OFL.txt "$out/fonts/"
 cp "$parts/bootloader/bootloader.bin" "$parts/partition_table/partition-table.bin" "$out/install/"
 cp "$parts/FoloToy-AI-Passport.bin" "$out/install/tama-habit.bin"
 cp "$full" "$out/install/tama-habit-full.bin"

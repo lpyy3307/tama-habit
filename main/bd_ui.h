@@ -2,6 +2,7 @@
 #pragma once
 
 #include "bd_core.h"
+#include "bd_own.h"
 #include "bd_pet.h"
 
 typedef enum { BD_KEY_UP = 0, BD_KEY_DOWN, BD_KEY_OK } bd_key_t;
@@ -20,6 +21,7 @@ typedef enum {
     BD_SCR_SETTINGS,
     BD_SCR_EGG,        // choose the next egg by its riddle
     BD_SCR_BACKUP,     // the record as a QR code
+    BD_SCR_LANG,
     BD_SCR_WIFI,       // a grown-up connects the clock to the internet
     BD_SCR_BOOK,       // the collection: monsters and things to wear
     BD_SCR_GIFT,       // a present, first wrapped, then opened
@@ -28,8 +30,8 @@ typedef enum {
     BD_SCR_HABIT,      // a grown-up chooses what a tick stands for
 } bd_screen_t;
 
-// Takes over the stored record and shows the first screen.
-void bd_ui_start(const bd_save_t *save);
+// Takes over the stored record and shows the first screen. The typed names must stay where they are.
+void bd_ui_start(const bd_save_t *save, const bd_own_t *own);
 void bd_ui_key(bd_key_t key, bd_key_ev_t event);
 // Stores the record with the current time; call before sleeping so that the first guess after a
 // power-off is a sensible day.

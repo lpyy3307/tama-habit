@@ -5,7 +5,7 @@ LVGL_DIR ?= ../managed_components/lvgl__lvgl
 EMCC     ?= emcc
 OUT      := ../build/sim
 
-APP  := ../main/bd_core.c ../main/bd_backup.c ../main/bd_habit.c ../main/bd_ui.c ../main/bd_pet.c ../main/bd_pixels.c ../main/bd_synth.c $(wildcard ../main/assets/*.c) \
+APP  := ../main/bd_core.c ../main/bd_backup.c ../main/bd_habit.c ../main/bd_lang.c ../main/bd_own.c ../main/bd_ui.c ../main/bd_pet.c ../main/bd_pixels.c ../main/bd_synth.c $(wildcard ../main/assets/*.c) \
         sim_main.c
 LV   := $(shell find $(LVGL_DIR)/src -name '*.c' 2>/dev/null)
 # Mirrors the LVGL options in sdkconfig.defaults.
@@ -18,12 +18,13 @@ WEB_OBJ  := $(patsubst %.c,$(OUT)/web/%.o,$(subst ../,_/,$(APP))) \
 WARN := -Wall -Wextra -Werror
 SAN  ?= -fsanitize=address,undefined -fno-sanitize-recover=undefined
 
-.PHONY: test test-story test-home test-collection test-habits test-keys web clean check-lvgl
-PARTS := test-story test-home test-collection test-habits test-keys
+.PHONY: test test-story test-home test-collection test-habits test-names test-keys web clean check-lvgl
+PARTS := test-story test-home test-collection test-habits test-names test-keys
 test: $(PARTS)
 $(PARTS): test-%: check-lvgl $(OUT)/sim_test
-	@mkdir -p $(OUT)/shots
+	@mkdir -p $(OUT)/shots $(OUT)/shots-hans $(OUT)/shots-hant $(OUT)/shots-ja
 	$(OUT)/sim_test $* $(OUT)/shots
+	for l in hans hant ja; do $(OUT)/sim_test $* $(OUT)/shots-$$l $$l || exit 1; done
 web: check-lvgl $(OUT)/tama-habit.html
 
 check-lvgl:
