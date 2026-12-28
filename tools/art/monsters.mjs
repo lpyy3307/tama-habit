@@ -62,7 +62,7 @@ function paint(id, form, pose) {
   const by = FEET - s.body + Math.max(0, q.down - 1), hx = CX + q.dir, hy = FEET - s.head + q.down;
   const u = s.rx / 15, side = q.dir ? -1 : 1;               // the tail trails behind a walk
   const g = {
-    p, form, look, q, side, s, bodyY: by, faceX: hx + q.dir * 2,
+    p, id, form, look, q, side, s, bodyY: by, faceX: hx + q.dir * 2,
     h: (dx, dy) => [hx + dx * u, hy + dy * u], u,
     b: (dx, dy) => [CX + dx, by + dy],
     // a left and a right copy of a mask given for the left side
@@ -76,7 +76,6 @@ function paint(id, form, pose) {
     const lift = q.step === i ? 2 : 0, fwd = q.step === i ? 2 : q.step ? -1 : 0;
     p.part(ell(CX + sx * s.foot + fwd, FEET - 3 - lift, s.fr, 2.1), limb, { shade: 1, light: false });
   }
-  if (form) for (const sx of [-1, 1]) arm(g, sx, limb, false);
   p.part(ell(CX, by, s.bx, s.by), look.fur, { shade: 3 });
   const belly = ell(CX + q.dir, by + 1.5, s.bx * 0.62, s.by * 0.72);
   p.fill(belly, (x, y) => (belly(x, y + 2) ? look.pale.b : look.pale.d));
@@ -86,7 +85,7 @@ function paint(id, form, pose) {
   art.face?.(g);
   face(g, hx, hy);
   art.top?.(g);
-  if (form || q.arm !== 'down') for (const sx of [-1, 1]) arm(g, sx, limb, true);
+  for (const sx of [-1, 1]) arm(g, sx, limb);
   // nothing sinks into the floor: what a crouch pushes down is cut off with a clean edge
   for (let x = 0; x < CANVAS; x++) for (let y = GROUND; y < CANVAS; y++) {
     const o = p.get(x, y);
@@ -95,14 +94,33 @@ function paint(id, form, pose) {
   return { px: p, pins: [[Math.round(hx - CX), Math.round(hy - s.ry) - GROUND], [Math.round(g.faceX - CX), Math.round(hy - 0.5) + 1 - GROUND], [Math.round(hx - CX), Math.round(hy + s.ry) - 1 - GROUND]] };
 }
 
-function arm({ p, q, s, bodyY }, sx, r, over) {
-  const up = q.arm === 'up' || (q.arm === 'wave' && sx > 0), mouth = q.arm === 'mouth';
-  if ((up || mouth) !== over) return;
-  const x = CX + sx * s.bx, w = s.fr * 0.72;
-  const m = up ? stroke([[x - sx, bodyY - s.by * 0.35], [x + sx * 4.5, bodyY - s.by - 0.5]], w)
-    : mouth ? stroke([[x, bodyY - s.by * 0.3], [CX + sx * 5, bodyY - s.by + 1]], w)
-      : stroke([[x, bodyY - s.by * 0.3], [x + sx * 1.5 + (q.step ? (q.step === 1) === (sx > 0) ? 2 : -2 : 0), bodyY + s.by * 0.35]], w);
-  p.part(m, r, { shade: 1, light: false });
+// An arm is one smooth stub that flows out of the body: body colour, wide at the shoulder, no line
+// where it leaves the body and only a soft shadow where it lies on it. No elbow, no wrist.
+const ARM = [
+  { S: [5.8, -6], down: [7.6, -4], up: [9.8, -7.8], mouth: [3.8, -6], side: [6.6, -4.6], w: 1.9, w2: 1.4 },
+  { S: [7, -11.8], down: [9.8, -7.8], up: [12.4, -14.8], mouth: [4.6, -12], side: [8.4, -9.4], w: 2.8, w2: 1.9 },
+  { S: [7.8, -13.8], down: [11, -9], up: [13.8, -17.4], mouth: [5.2, -14.2], side: [9.2, -11], w: 3.2, w2: 2.2 },
+];
+// Palms: a soft patch at the tip, between the arm colour and the pad colour. The axolotl has smooth
+// hands without pads, so it has none.
+const PALM = { hamster: ['#ffd9cf', 0.75], cat: ['#ffc4dc', 0.5], bunny: ['#ff9fb4', 0.5], dragon: ['#fff1c4', 0.6], otter: ['#f8e3c6', 0.42], fox: ['#ffe6c8', 0.55], panda: ['#ffb3bd', 0.36] };
+function arm({ p, q, form, look, id }, sx, r) {
+  const a = ARM[form], s = SHAPE[form], kind = q.arm === 'wave' ? (sx > 0 ? 'up' : 'down') : q.arm, dy = kind === 'down' ? Math.max(0, q.down - 1) : q.down;
+  const swing = kind === 'down' && q.step ? ((q.step === 1) === (sx > 0) ? 1 : -1) : 0;
+  const P = ([x, y], k = 0) => [CX + sx * x + k, FEET + y + dy], S = P(kind === 'mouth' ? a.side : a.S), T = P(a[kind], swing);
+  const c = look.dark ? r : look.fur, m = stroke([S, T], a.w, a.w2);
+  const body = ell(CX, FEET - s.body + Math.max(0, q.down - 1), s.bx, s.by), head = ell(CX + q.dir, FEET - s.head + q.down, s.rx + 1, s.ry + 1);
+  const near = ell(S[0], S[1], a.w + (kind === 'mouth' ? 0.4 : 1.2)), soft = mix(c.d, c.o, kind === 'mouth' ? 0.55 : 0.25), edge = (x, y) => !m(x, y) && (m(x - 1, y) || m(x + 1, y) || m(x, y - 1) || m(x, y + 1));
+  const tip = ell(T[0], T[1], a.w2 + 1.1);
+  // the chin stays in front of a resting arm
+  const free = (x, y) => kind !== 'down' && tip(x, y) || !head(x, y);
+  p.fill((x, y) => edge(x, y) && free(x, y) && (!body(x, y) || !near(x, y)), (x, y) => (body(x, y) ? soft : c.o));
+  p.fill((x, y) => m(x, y) && free(x, y), (x, y) => (!m(x, y + 1) && !near(x, y) ? c.d : c.b));
+  if (!PALM[id]) return;
+  // open and round when the arm is up, a smaller patch when it hangs or rests on the chest
+  const L = Math.hypot(T[0] - S[0], T[1] - S[1]), back = kind === 'up' ? 0 : 0.3, open = kind === 'up';
+  const C = [T[0] - (T[0] - S[0]) / L * back, T[1] - (T[1] - S[1]) / L * back];
+  p.fill(both(ell(C[0], C[1], a.w2 * (open ? 0.86 : 0.7)), (x, y) => m(x, y) && free(x, y)), mix(c.b, PALM[id][0], PALM[id][1]));
 }
 
 function face({ p, look, q, faceX }, hx, hy) {
