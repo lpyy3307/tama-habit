@@ -11,17 +11,22 @@
 :root[data-theme="dark"] { --bg:#13202B; --ink:#EDF3EF; --soft:#A9BBC6; --card:#1C2D3A; --line:#34495A; --shell:#0B1117; --shell2:#24303A; --focus:#FF9A7E; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; }
-main { max-width:980px; margin:0 auto; padding:28px 16px 48px; display:grid; grid-template-columns:minmax(0,380px) minmax(0,1fr); gap:40px; align-items:start; }
+main { max-width:1120px; margin:0 auto; padding:28px 16px 48px; display:grid; grid-template-columns:minmax(0,533px) minmax(0,1fr); gap:36px; align-items:start; }
 h1 { font-size:30px; line-height:1.15; margin:0 0 8px; text-wrap:balance; }
 h2 { font-size:17px; margin:26px 0 8px; }
 p { margin:0 0 10px; max-width:58ch; } .soft { color:var(--soft); }
-.device { position:relative; width:100%; max-width:360px; margin:0 auto; padding:52px 58px 92px 34px; background:linear-gradient(160deg,var(--shell2),var(--shell)); border-radius:40px; }
-.device::before { content:""; position:absolute; top:17px; left:50%; width:84px; height:17px; margin-left:-42px; border-radius:9px; background:var(--bg); }
-.device::after { content:"AI Passport simulator"; position:absolute; left:34px; bottom:34px; color:#9AA8B3; font-size:13px; }
-canvas { display:block; width:100%; image-rendering:pixelated; aspect-ratio:3/4; background:#000; border-radius:14% / 10.5%; touch-action:manipulation; }
-.keys { position:absolute; right:-10px; top:58px; display:grid; gap:18px; }
-.keys button { width:56px; height:74px; border:0; border-radius:14px; background:var(--key); color:#22384F; font:inherit; font-size:15px; font-weight:700; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; }
-.keys button.down { transform:translateX(-4px); background:var(--gold); }
+.device { --side:58px; position:relative; width:475px; max-width:calc(100% - var(--side)); aspect-ratio:566/892; margin:0 var(--side) 0 0; filter:drop-shadow(0 18px 22px rgb(0 0 0 / .28)); }
+.shell { position:absolute; inset:0; width:100%; height:100%; }
+.device canvas { position:absolute; left:18.73%; top:13.34%; width:50.53%; image-rendering:pixelated; aspect-ratio:3/4; background:#000; border-radius:14% / 10.5%; touch-action:manipulation; transition:opacity .12s; }
+.device canvas.off { opacity:0; }
+/* The real side buttons, with a finger-sized area and a label next to each. */
+.key { position:absolute; left:80%; right:calc(-1 * var(--side)); height:15%; padding:0; border:0; background:none; color:#22384F; font:700 15px/1 ui-rounded, system-ui, sans-serif; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+.key::before { content:""; position:absolute; right:calc(var(--side) - 2px); top:16%; width:12px; height:68%; border-radius:3px 6px 6px 3px; background:linear-gradient(90deg,#3c4043,#d3d8da 45%,#74797c); box-shadow:inset 0 0 0 1px #4a4e51; transition:transform .06s; }
+.key span { position:absolute; right:0; top:50%; width:calc(var(--side) - 8px); height:44px; margin-top:-22px; display:grid; place-items:center; border-radius:11px; background:var(--key); font-size:13px; }
+.key.down::before { transform:translateX(-6px); } .key.down span { background:var(--gold); }
+.key:nth-of-type(1) { top:12.2%; } .key:nth-of-type(2) { top:27.8%; } .key:nth-of-type(3) { top:43.4%; }
+.key.power { left:-14px; right:auto; width:58px; top:12.2%; } .key.power::before { right:auto; left:14px; border-radius:6px 3px 3px 6px; background:linear-gradient(90deg,#74797c,#d3d8da 55%,#3c4043); } .key.power.down::before { transform:translateX(6px); }
+.key:focus-visible { outline:none; } .key:focus-visible span, .key.power:focus-visible { outline:3px solid var(--focus); outline-offset:3px; border-radius:11px; }
 button:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
 .tools { display:flex; flex-wrap:wrap; gap:8px; }
 .tools button, .pick { min-height:44px; padding:0 14px; border:1.5px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); font:inherit; font-size:15px; font-weight:600; cursor:pointer; }
@@ -32,7 +37,8 @@ textarea { display:block; width:100%; height:64px; margin:4px 0 10px; padding:9p
 table { border-collapse:collapse; width:100%; font-size:15px; } th,td { text-align:left; padding:7px 10px 7px 0; border-bottom:1px solid var(--line); vertical-align:top; } th { font-weight:600; white-space:nowrap; }
 kbd { font:600 13px/1 ui-monospace, monospace; padding:3px 6px; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; background:var(--card); }
 #status { min-height:24px; margin-top:10px; color:var(--soft); }
-@media (max-width:760px) { main { grid-template-columns:minmax(0,1fr); gap:26px; } .device { max-width:330px; } .intro { order:-1; } }
+@media (max-width:760px) { main { grid-template-columns:minmax(0,1fr); gap:26px; } .device { margin:0 auto; left:calc(var(--side) / -2 + 4px); } .intro { order:-1; } }
+@media (max-width:560px) { .device { --side:28px; } .key span { height:auto; min-height:52px; margin:0; transform:translateY(-50%); padding:6px 0; writing-mode:vertical-rl; border-radius:8px; } }
 .embed { --bg:#1c5638; --ink:#fdf8e4; --soft:#d5e8d2; --card:#2a6c49; --line:#5d9a76; --focus:#FFC93C; background:var(--bg); } .embed main { display:block; padding:4px 14px 8px; } .embed .side > :not(.time) { display:none !important; } .embed .time { margin-top:22px; } .embed .time h2 { margin-top:0; }
 </style>
 </head>
@@ -41,18 +47,18 @@ kbd { font:600 13px/1 ui-monospace, monospace; padding:3px 6px; border:1px solid
 <main>
   <section aria-label="Device">
     <div class="device">
+      /*DEVICE_SVG*/
       <canvas id="screen" width="240" height="320" role="img" aria-label="Tama Habit screen, 240 by 320 pixels"></canvas>
-      <div class="keys">
-        <button data-key="0" aria-label="Up">UP</button>
-        <button data-key="1" aria-label="Down" style="font-size:13px">DOWN</button>
-        <button data-key="2" aria-label="OK">OK</button>
-      </div>
+      <button class="key" data-key="0" aria-label="Up"><span>UP</span></button>
+      <button class="key" data-key="1" aria-label="Down"><span>DOWN</span></button>
+      <button class="key" data-key="2" aria-label="OK"><span>OK</span></button>
+      <button class="key power" id="switch" aria-label="Power off and on" title="Power off and on"></button>
     </div>
   </section>
   <section class="side">
     <h1>Tama Habit</h1>
     <p>Do the habit, open the calendar and press OK: a green tick lands on today. Every tick feeds a monster: it hatches on day 3, grows on day 7 and turns super on day 14. Then a new egg is waiting, eight in all.</p>
-    <p class="soft">This page runs the same app code as the device. Hold a key for half a second for its second action. On a keyboard: <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd>.</p>
+    <p class="soft">This page runs the same app code as the device. Hold a key for half a second for its second action. On a keyboard: <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd>. The button on the left side is the power switch.</p>
 
     <p class="soft">The monster lives in four rooms. Between key presses it walks, jumps, reads, naps, pops bubbles or chases a butterfly. In the menu, "Wi-Fi clock" shows the set-up screens with a pretend phone.</p>
 
@@ -82,18 +88,25 @@ kbd { font:600 13px/1 ui-monospace, monospace; padding:3px 6px; border:1px solid
     </table>
 
     <h2 id="backup">Backup</h2>
-    <p>On the device, hold OK at home, open Backup and take a photo of the code. That photo is the backup. Check it here, or use it to bring the ticks back.</p>
+    <p>On the device, hold OK at home, open Backup and take a photo of the code. That photo is the backup.</p>
+    <p>To bring the ticks back, open this page on a computer and choose that photo here. The photo stays on your computer.</p>
     <div class="tools"><label class="pick">Choose the photo<input type="file" id="photo" accept="image/*"></label></div>
     <label for="code" class="soft" style="display:block;margin-top:12px">Or paste the text of the code</label>
     <textarea id="code" spellcheck="false" autocomplete="off" placeholder="BOOKMONSTERS2.…"></textarea>
     <p id="found" role="status"></p>
     <div id="use" hidden>
-      <div class="tools"><button id="open">Open in the simulator</button></div>
-      <div id="local" hidden>
-        <p style="margin-top:14px">To bring it back to a device, choose the install file: FoloToy-AI-Passport-full.bin from the build folder<span id="get" hidden>, or <a href="install/tama-habit-full.bin" download>tama-habit-full.bin from this website</a></span>. You get a copy with these ticks inside. Write that copy to address <code>0x0</code> with <a href="https://espressif.github.io/esptool-js/">Espressif's web flasher</a>.</p>
-        <div class="tools"><label class="pick">Choose the install file<input type="file" id="firmware" accept=".bin"></label><button id="save" disabled>Save the restored file</button></div>
+      <div id="direct" hidden>
+        <p style="margin-top:14px"><b>Put these ticks on the device.</b> Switch the device on, connect it to this computer with a USB-C data cable, and press the button. Choose "USB JTAG/serial debug unit", then Install. At the end, switch the device off and on.</p>
+        <p class="soft">This replaces the ticks that are on the device now. It also installs the newest Tama Habit. The Wi-Fi clock has to be set up again.</p>
+        <div class="tools"><esp-web-install-button id="back"><button slot="activate">Put the ticks on the device</button><span slot="unsupported"><b>This browser cannot reach the device.</b> Open this page in Chrome or Edge on a computer.</span><span slot="not-allowed">This needs the website's secure address, which starts with https.</span></esp-web-install-button></div>
       </div>
-      <p id="remote" class="soft" style="margin-top:14px" hidden>To bring it back to a device, open tama-habit.html from the project folder on a computer. This online copy cannot save install files.</p>
+      <div class="tools" style="margin:12px 0"><button id="open">Only look at it in the simulator</button></div>
+      <details id="local" hidden>
+        <summary>Another way: with an install file</summary>
+        <p>Choose the install file: FoloToy-AI-Passport-full.bin from the build folder<span id="get" hidden>, or <a href="install/tama-habit-full.bin" download>tama-habit-full.bin from this website</a></span>. You get a copy with these ticks inside. Write that copy to address <code>0x0</code> with <a href="https://espressif.github.io/esptool-js/">Espressif's web flasher</a>.</p>
+        <div class="tools"><label class="pick">Choose the install file<input type="file" id="firmware" accept=".bin"></label><button id="save" disabled>Save the restored file</button></div>
+      </details>
+      <p id="remote" class="soft" style="margin-top:14px" hidden>To bring it back to a device, open <a href="https://lpyy3307.github.io/tama-habit/play.html#backup">this page on the Tama Habit website</a> on a computer. This copy cannot reach the device.</p>
       <p id="made" role="status"></p>
     </div>
   </section>
@@ -186,6 +199,8 @@ kbd { font:600 13px/1 ui-monospace, monospace; padding:3px 6px; border:1px solid
   const read = (n) => { const end = M._sim_total() + n; for (let i = 0; i <= n && M._sim_total() < end; i++) { goHome(); readToday(); M._sim_skip_days(1); wake(); } say(`${n} more days done.`); };
   act('hatch', () => read(3));
   act('fast', () => read(14));
+  $('switch').addEventListener('click', () => $('power').click());
+  $('power').addEventListener('click', () => { const s = $('screen'), k = $('switch'); s.classList.add('off'); k.classList.add('down'); setTimeout(() => k.classList.remove('down'), 220); setTimeout(() => s.classList.remove('off'), 650); });
   act('power', () => { M._sim_checkpoint(); M._sim_boot(1); say(M._sim_wifi_known() ? 'The power switch forgets the time. The internet sets it again in a few seconds.' : 'The power switch forgets the time, so the date is a guess, marked with "?". Set up the Wi-Fi clock in the menu.'); });
   let armed = 0;
   $('reset').addEventListener('click', () => {
@@ -197,11 +212,23 @@ kbd { font:600 13px/1 ui-monospace, monospace; padding:3px 6px; border:1px solid
   // Backup: photo or text -> the app's own decoder -> simulator or install file.
   const found = $('found'), made = $('made'), online = /claude/.test(location.hostname);   // only that host blocks saving files
   $('get').hidden = !location.protocol.startsWith('http');
-  let restored;
+  let restored, installer;
+  if (location.protocol.startsWith('http') && !online) import(new URL('keep-ticks.js', location.href).href).then((m) => { installer = m; offer(); }, () => {});   // only the website has it
+  // The button works only with a manifest that holds the ticks of the backup that was read last.
+  let turn = 0;
+  const offer = async () => {
+    const mine = ++turn; $('direct').hidden = true; $('back').removeAttribute('manifest');
+    if (!installer || $('use').hidden) return;
+    try {
+      const at = M._sim_backup(), record = M.HEAPU8.slice(at, at + nvsSize);
+      const url = await installer.manifestWithTicks((table) => { const p = Restore.nvsPlace(table); return { offset: p.offset, bytes: Restore.nvsImage(record, p.size) }; });
+      if (mine === turn) { $('back').setAttribute('manifest', url); $('direct').hidden = false; }
+    } catch { $('local').open = true; }
+  };
   $('local').hidden = online; $('remote').hidden = !online;
   const check = (text) => {
     const ok = !!M.ccall('sim_read_backup', 'number', ['string'], [text]);
-    $('use').hidden = !ok; restored = null; $('save').disabled = true; $('firmware').value = ''; made.textContent = '';
+    $('use').hidden = !ok; restored = null; $('save').disabled = true; $('firmware').value = ''; made.textContent = ''; offer();
     if (!ok) return false;
     const n = M._sim_backup_total(), day = new Date(M._sim_backup_time() * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
     found.textContent = `Good backup: ${n} ${n === 1 ? 'day' : 'days'}, saved on ${day}.`;

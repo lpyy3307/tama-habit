@@ -45,10 +45,10 @@ $(OUT)/web/%.o: $$(subst _/,../,%.c) Makefile
 	@mkdir -p $(@D)
 	$(EMCC) -std=gnu11 -O2 -MMD $(WARN) $(DEFS) $(INC) -c $< -o $@
 
-$(OUT)/tama-habit.html: $(WEB_OBJ) index.html restore.js vendor/jsQR.js pack.py
+$(OUT)/tama-habit.html: $(WEB_OBJ) index.html device.svg restore.js vendor/jsQR.js pack.py
 	$(EMCC) -O2 $(WEB_OBJ) -sSINGLE_FILE=1 -sENVIRONMENT=web -sALLOW_MEMORY_GROWTH=1 \
 	    -sMODULARIZE=1 -sEXPORT_NAME=TamaHabit -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAP16,ccall -o $(OUT)/sim.js
-	python3 pack.py index.html $@ SIM_JS=$(OUT)/sim.js JSQR=vendor/jsQR.js RESTORE_JS=restore.js
+	python3 pack.py index.html $@ DEVICE_SVG=device.svg SIM_JS=$(OUT)/sim.js JSQR=vendor/jsQR.js RESTORE_JS=restore.js
 clean:
 	rm -rf $(OUT)
 -include $(shell find $(OUT) -name '*.d' 2>/dev/null)

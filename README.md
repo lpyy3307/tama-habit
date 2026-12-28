@@ -40,8 +40,8 @@ buttons, 240 x 320 screen).
 ## Install
 
 Open the [website](https://lpyy3307.github.io/tama-habit/#install) in Chrome or Edge on a computer,
-connect the device with USB-C and press **Install**. The same button updates an older version and keeps
-the ticks, as long as the "Erase device" box stays empty.
+connect the device with USB-C and press **Install**, or **Update** when Tama Habit is already on it. Neither
+button erases the ticks.
 
 The first installation replaces the app that came with the device. Before you start, scan the QR code on
 the device and keep its private link: FoloToy says that link restores the default app. We have not tried
@@ -61,8 +61,8 @@ By hand, with any ESP32 flash tool:
   `time.cloudflare.com`). The time zone is GMT+8. The Wi-Fi password stays in the device's flash,
   unencrypted, and is not part of a backup.
 - **Menu > Backup** shows the whole record as a QR code. A photo of it is the backup, and the
-  [backup reader](https://lpyy3307.github.io/tama-habit/play.html#backup) turns it into an install
-  file again, on your own computer.
+  [backup reader](https://lpyy3307.github.io/tama-habit/play.html#backup) puts the ticks back
+  on a connected device. The photo stays on your own computer.
 - Tama Habit was called Book Monsters at first. The record on the device and the backup codes still use that
   name, so older ticks and photos keep working.
 - No account, no ads. The app sends the reading record nowhere.

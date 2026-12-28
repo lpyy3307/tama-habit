@@ -34,23 +34,27 @@ const Restore = (() => {
     return out;
   }
 
+  // Finds the ticks' place in a partition table: { offset, size } or undefined.
+  function nvsPlace(table) {
+    const v = new DataView(table.buffer, table.byteOffset, table.length);
+    for (let e = 0; e + 32 <= Math.min(table.length, 0xC00) && v.getUint16(e, true) === 0x50AA; e += 32) {
+      if (table[e + 2] === 1 && table[e + 3] === 2) return { offset: v.getUint32(e + 4, true), size: v.getUint32(e + 8, true) };
+    }
+  }
+
   // Returns a copy of the full install file with the record inside, or throws a readable reason.
   function intoFirmware(firmware, record) {
-    const v = new DataView(firmware.buffer, firmware.byteOffset, firmware.length);
     const wrong = () => new Error('That is not the Tama Habit install file. Choose FoloToy-AI-Passport-full.bin.');
     if (firmware.length < 0x10000 || firmware[0] !== 0xE9) throw wrong();
-    let nvs;
-    for (let e = 0x8000; e < 0x8C00 && v.getUint16(e, true) === 0x50AA; e += 32) {
-      if (firmware[e + 2] === 1 && firmware[e + 3] === 2) nvs = { at: v.getUint32(e + 4, true), size: v.getUint32(e + 8, true) };
-    }
+    const nvs = nvsPlace(firmware.subarray(0x8000, 0x8C00));
     const name = new TextEncoder().encode('book_monsters\0');
     let found = false;
     for (let i = firmware.indexOf(name[0]); i >= 0 && !found; i = firmware.indexOf(name[0], i + 1)) found = name.every((c, k) => firmware[i + k] === c);
-    if (!found || !nvs || nvs.size < 0x3000 || nvs.at + nvs.size > firmware.length) throw wrong();
+    if (!found || !nvs || nvs.size < 0x3000 || nvs.offset + nvs.size > firmware.length) throw wrong();
     const out = firmware.slice();
-    out.set(nvsImage(record, nvs.size), nvs.at);
+    out.set(nvsImage(record, nvs.size), nvs.offset);
     return out;
   }
-  return { nvsImage, intoFirmware };
+  return { nvsImage, nvsPlace, intoFirmware };
 })();
 if (typeof module !== 'undefined') module.exports = Restore;

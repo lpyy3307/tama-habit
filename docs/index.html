@@ -45,8 +45,8 @@ nav a{text-decoration:none;padding:9px 0}nav a:hover{text-decoration:underline}n
 .cloud{position:absolute;width:174px;opacity:.95}
 
 #play{background:var(--hedge);color:#fdf8e4}
-#play .in{grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:center}
-iframe{display:block;width:100%;height:720px;border:0;background:var(--hedge)}
+#play .in{grid-template-columns:minmax(0,561px) minmax(0,1fr);align-items:center}
+iframe{display:block;width:100%;height:960px;border:0;background:var(--hedge)}
 ol{margin:0;padding:0;list-style:none;display:grid;gap:18px;counter-reset:n}
 ol li{counter-increment:n;padding-left:52px;position:relative;max-width:60ch}
 ol li::before{content:counter(n);position:absolute;left:0;top:0;width:34px;height:34px;display:grid;place-items:center;background:var(--gold);color:var(--ink);font:27px/1 Jersey,monospace;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px)}
@@ -92,7 +92,7 @@ footer .in{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 50px}
  .hero,#play .in,#install .in,.rules,#grow .top,footer .in{grid-template-columns:minmax(0,1fr)}
  .words{padding-bottom:0;padding-top:12px}.eggs{grid-template-columns:repeat(2,minmax(0,1fr))}.cloud{display:none}
  .fps{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
- iframe{max-width:440px;margin:0 auto}nav{font-size:23px;gap:0 20px}nav b{width:100%}.when{font-size:15px;line-height:1.35}
+ iframe{max-width:561px;margin:0 auto}nav{font-size:23px;gap:0 20px}nav b{width:100%}.when{font-size:15px;line-height:1.35}
 }
 @media(prefers-reduced-motion:reduce){.house{animation:none}html{scroll-behavior:auto}.eggs .sprite{transition:none}}
 </style>
@@ -168,23 +168,29 @@ footer .in{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 50px}
       <p class="lead">You need a FoloToy AI Passport, a USB-C cable that carries data, and a computer with Chrome or Edge.</p>
       <ol>
         <li>Switch the device on and connect it to the computer.</li>
-        <li>Press <b>Install</b> below and choose the device, usually called "USB JTAG/serial debug unit".</li>
-        <li>Choose <b>Install Tama Habit</b>. When it asks about erasing, leave the box empty and press <b>Next</b>. An empty box keeps your child's ticks.</li>
+        <li>Is it the first time? Press <b>Install</b>. Is Tama Habit or Book Monsters already on it? Press <b>Update</b>.</li>
+        <li>Choose the device, usually called "USB JTAG/serial debug unit", and press <b>Install</b> in the window.</li>
         <li>Wait until it says it is done. Then switch the device off and on.</li>
       </ol>
-      <esp-web-install-button manifest="install/manifest.json">
-        <button class="btn" slot="activate">Install</button>
-        <p slot="unsupported"><b>This browser cannot install it.</b> Open this page in Chrome or Edge on a computer.</p>
-        <p slot="not-allowed"><b>Installing needs the secure address</b> of this page, which starts with https.</p>
-      </esp-web-install-button>
+      <div class="row" id="buttons">
+        <esp-web-install-button manifest="install/manifest.json">
+          <button class="btn" slot="activate">Install</button>
+          <p slot="unsupported"><b>This browser cannot install it.</b> Open this page in Chrome or Edge on a computer.</p>
+          <p slot="not-allowed"><b>Installing needs the secure address</b> of this page, which starts with https.</p>
+        </esp-web-install-button>
+        <esp-web-install-button manifest="install/update.json">
+          <button class="btn soft" slot="activate">Update</button><span slot="unsupported"></span><span slot="not-allowed"></span>
+        </esp-web-install-button>
+      </div>
+      <p><b>Update keeps everything:</b> ticks, monsters, names and presents. Take a backup photo first all the same: hold OK at home, then open Backup.</p>
+      <p>Lost the ticks? <a href="play.html#backup">Bring them back from the photo</a>.</p>
     </div>
     <div class="stack" style="align-content:start">
       <div class="warn"><h3>Before the first installation</h3><p>Tama Habit <b>replaces the app that came with the device</b>. Scan the QR code on your device first and keep its private link: FoloToy says that link puts the default app back. We have not tried it ourselves. Never share the link.</p><p><b>This is a test version.</b> The new pixel version passed its tests in an emulator, and has not been tried on a real device yet.</p></div>
       <div>
-        <details><summary>I already use it, or its older version Book Monsters</summary><p>Use the same Install button. It updates the app and keeps every tick. Take a backup photo first: hold OK at home, then open Backup.</p></details>
-        <details><summary>The screen stays black</summary><p>Install again with the button above. It writes every part of the app to its right place, which also repairs an update that was written to the wrong address.</p></details>
+        <details><summary>The screen stays black</summary><p>Press Update. It writes every part of the app to its right place, which also repairs an update that was written to the wrong address.</p></details>
         <details><summary>The computer does not find the device</summary><p>Try another cable, because many only charge. Close other pages that use the device. Then unplug it, switch the device off and on, and connect it again.</p></details>
-        <details><summary>Bring ticks back from a photo</summary><p>Open the <a href="play.html#backup">backup reader</a>, choose the photo and follow the steps there. The photo never leaves your computer.</p></details>
+        <details><summary>Bring ticks back from a photo</summary><p>1. Move the photo to a computer.<br>2. Open the <a href="play.html#backup">backup page</a> in Chrome or Edge and choose the photo. It shows how many days it found.<br>3. Connect the device and press <b>Put the ticks on the device</b>.<br>4. Switch the device off and on.</p><p>The ticks in the photo replace the ones on the device. The photo never leaves your computer.</p></details>
         <details><summary>The date shows a question mark</summary><p>The device forgets the time when it is switched off. Hold OK at home and open Wi-Fi clock once. After that it sets its own clock, in the GMT+8 time zone.</p></details>
       </div>
     </div>
@@ -247,6 +253,6 @@ const give = site.donate || {}, links = [['payme', 'PayMe'], ['github', 'GitHub 
   });
 }
 </script>
-<script type="module" src="vendor/esp-web-tools/install-button.js"></script>
+<script type="module" src="keep-ticks.js"></script>
 </body>
 </html>

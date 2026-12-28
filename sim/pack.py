@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inline scripts into the page: pack.py <page> <output> NAME=<script>... fills each /*NAME*/."""
+"""Inline scripts and drawings into the page: pack.py <page> <output> NAME=<file>... fills each /*NAME*/."""
 import sys
 from pathlib import Path
 
