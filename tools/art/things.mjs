@@ -85,8 +85,8 @@ const tick = (n) => make(n, n, (p) => { const u = n / 48, line = stroke([[7 * u,
 const arrow = (d) => make(7, 5, (p) => p.put(d === 'up' ? ['...K...', '..KKK..', '.KKKKK.', 'KKKKKKK'] : ['KKKKKKK', '.KKKKK.', '..KKK..', '...K...'], { K: INK }, 0, d === 'up' ? 0 : 1));
 const jarStar = (p) => { p.part(ell(5, 5, 4.6), GOLD, { shade: 1 }); p.put(['..W..', 'WWWWW', '.WWW.', '.W.W.'], { W }, 3, 3); };
 const BALLS = { hamster: '#f2a65a', cat: '#7468d4', bunny: '#ff9ab4', dragon: '#4ccba6', otter: '#4aa8ee', fox: '#f4602e', panda: '#62c15a', axolotl: '#e8559a' };
-// The year garden: one pot for every month. It grows from soil to sprout, leaves, bud, flower, large flower and,
-// for a month without a gap, a golden one. The colour of the flower follows the season.
+// The garden: one pot for every week. It grows from soil to sprout, leaves, bud, flower, large flower and,
+// for a week without a gap, a golden one. The colour of the flower follows the season.
 const BLOOMS = [ramp('#6ab7ee', '#1c4a78'), ramp('#ff8fb4', '#8a2f56'), ramp('#ffc93c', '#7a4a12'), ramp('#f4803a', '#7a2f0c')], LEAF = ramp('#5cc46a', '#17502c');
 const plant = (stage, b) => make(22, 22, (p) => {
   const top = [0, 11, 8, 6, 6, 6, 6][stage], c = 10.5;

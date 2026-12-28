@@ -250,11 +250,23 @@ static void test_backup(void) {
 static void test_garden(void) {
     bd_save_t s;
     bd_save_init(&s);
-    assert(bd_month_best(&s, 2026, 12) == 0 && bd_month_stage(0, 31) == 0 && bd_month_stage(1, 31) == 1);
-    for (int d = 1; d <= 31; d++) if (d != 4 && d != 15) bd_set_read(&s, bd_day_from_date(2026, 12, d), true);
-    bd_set_read(&s, bd_day_from_date(2027, 1, 1), true);  // the run goes on, but not in this month
-    assert(bd_month_best(&s, 2026, 12) == 16 && bd_month_best(&s, 2027, 1) == 1);
-    for (int i = 0, last = 0; i <= 28; i++) { const int now = bd_month_stage(i, 28); assert(now - last >= 0 && now - last <= 1 && (now == 6) == (i == 28)); last = now; }
+    assert(bd_week_of(BD_FIRST_DAY) == 0 && bd_week_total(&s, 0) == 0);
+    for (int32_t day = BD_FIRST_DAY; day <= BD_LAST_DAY; day++) {
+        const int week = bd_week_of(day);
+        assert(bd_week_monday(week) == day - bd_weekday(day));
+    }
+    const int week = bd_week_of(bd_day_from_date(2026, 12, 31));   // Monday 28 December to Sunday 3 January
+    assert(bd_week_monday(week) == bd_day_from_date(2026, 12, 28));
+    bd_set_read(&s, bd_day_from_date(2026, 12, 27), true);
+    bd_set_read(&s, bd_day_from_date(2027, 1, 4), true);
+    assert(bd_week_total(&s, week) == 0);
+    for (int i = 0; i < 7; i++) {
+        bd_set_read(&s, bd_week_monday(week) + i, true);
+        assert(bd_week_total(&s, week) == i + 1);
+    }
+    for (int32_t day = BD_FIRST_DAY; day <= BD_LAST_DAY; day++) bd_set_read(&s, day, true);
+    assert(bd_week_total(&s, 0) == 4);                             // the days before the first one do not count
+    for (int i = 0; i <= 7; i++) assert(bd_week_stage(i) == (i == 7 ? 6 : i == 6 ? 5 : i));
 }
 
 static void test_presents(void) {

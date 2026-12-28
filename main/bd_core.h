@@ -83,8 +83,10 @@ bool bd_is_read(const bd_save_t *s, int32_t day);
 bool bd_set_read(bd_save_t *s, int32_t day, bool read);  // false when out of range
 int  bd_total(const bd_save_t *s);
 int  bd_month_total(const bd_save_t *s, int year, int month);
-int  bd_month_best(const bd_save_t *s, int year, int month);     // longest run of days within the month
-int  bd_month_stage(int ticks, int days);  // plant of the year garden: 0 = empty pot .. 6 = every day
+int     bd_week_of(int32_t day);           // weeks since the one of BD_FIRST_DAY
+int32_t bd_week_monday(int week);
+int     bd_week_total(const bd_save_t *s, int week);             // 0 .. 7
+int     bd_week_stage(int ticks);          // plant of the garden: 0 = empty pot .. 6 = all seven days
 // Days in a row ending today, or yesterday while today is still open.
 int  bd_streak(const bd_save_t *s, int32_t today);
 // Whole days without reading before today; 0 when yesterday was read or nothing was ever read.

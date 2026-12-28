@@ -332,7 +332,10 @@ static void walkthrough(void) {
     CHECK(sim_screen() == BD_SCR_JAR);
     click(BD_KEY_UP);
     CHECK(sim_screen() == BD_SCR_GARDEN);
-    click(BD_KEY_OK);                                   // this month opens on today
+    click(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_GARDEN);
+    shot("16e-garden-choose");
+    click(BD_KEY_OK);                                   // this week opens on today
     CHECK(sim_screen() == BD_SCR_CALENDAR);
     click(BD_KEY_DOWN);
     click(BD_KEY_DOWN);
@@ -613,12 +616,10 @@ static void collection(void) {
         shot(name);
         click(BD_KEY_OK);
     }
-    // The garden: every stage of a plant in every season, then month by month back to the first one.
+    // The garden: every stage of a plant in every season, then week by week back to the first one.
     memset(nvs->read, 0, sizeof(nvs->read));
-    for (int year = 2026; year < 2030; year++) for (int m = 1; m <= 12; m++) {
-        static const int TICKS[] = { 0, 1, 4, 8, 13, 20, 31 };
-        for (int i = 0; i < bd_days_in_month(year, m) && i < TICKS[(m + year) % 7]; i++) bd_set_read(nvs, bd_day_from_date(year, m, 1 + i), true);
-    }
+    for (int week = 0; bd_week_monday(week) < bd_day_from_date(2029, 9, 15); week++)
+        for (int i = 0; i < 7 && i < (week * 3 + week / 8) % 8; i++) bd_set_read(nvs, bd_week_monday(week) + i, true);
     nvs->best_level = BD_LEVELS;
     const int64_t clock = (int64_t)sim_now();
     bd_plat_set_now((int64_t)bd_day_from_date(2029, 9, 15) * 86400 + 16 * 3600, true);
@@ -630,17 +631,43 @@ static void collection(void) {
     click(BD_KEY_DOWN);
     for (int k = 0; k < 40 && sim_screen() != BD_SCR_GARDEN; k++) hold(BD_KEY_DOWN);
     CHECK(sim_screen() == BD_SCR_GARDEN);
-    for (int i = 0; i < 48; i++) {
-        snprintf(name, sizeof(name), "59-garden-%02d", i);
-        if (i % 12 == 0) shot(name);
+    shot("59-garden");
+    click(BD_KEY_UP);                                   // only looking: UP and DOWN turn the pages
+    CHECK(sim_screen() == BD_SCR_CALENDAR);
+    click(BD_KEY_DOWN);
+    CHECK(sim_screen() == BD_SCR_GARDEN);
+    click(BD_KEY_DOWN);
+    CHECK(sim_screen() == BD_SCR_JAR);
+    click(BD_KEY_UP);
+    CHECK(sim_screen() == BD_SCR_GARDEN);
+    click(BD_KEY_OK);                                   // choosing: they walk along the weeks
+    click(BD_KEY_DOWN);
+    CHECK(sim_screen() == BD_SCR_GARDEN);               // this week is the last one
+    for (int i = 0; i < 200; i++) {
+        snprintf(name, sizeof(name), "59-garden-%03d", i);
+        if (i % 13 == 0) shot(name);
         click(BD_KEY_UP);
         CHECK(sim_screen() == BD_SCR_GARDEN);
     }
     shot("59-garden-first");
-    for (int i = 0; i < 3; i++) hold(BD_KEY_DOWN);      // three years on
+    for (int i = 0; i < 60; i++) hold(BD_KEY_DOWN);     // four weeks at a time, back to this week
     CHECK(sim_screen() == BD_SCR_GARDEN);
+    shot("59-garden-last");
+    hold(BD_KEY_OK);                                    // done choosing: DOWN turns the page again
+    CHECK(sim_screen() == BD_SCR_GARDEN);
+    click(BD_KEY_DOWN);
+    CHECK(sim_screen() == BD_SCR_JAR);
+    click(BD_KEY_UP);
     click(BD_KEY_OK);
+    click(BD_KEY_UP);
+    click(BD_KEY_OK);                                   // the days of last week
     CHECK(sim_screen() == BD_SCR_CALENDAR);
+    shot("59-garden-days");
+    hold(BD_KEY_OK);
+    CHECK(sim_screen() == BD_SCR_HOME);
+    click(BD_KEY_DOWN);
+    click(BD_KEY_DOWN);
+    CHECK(sim_screen() == BD_SCR_GARDEN);
     hold(BD_KEY_OK);
     CHECK(sim_screen() == BD_SCR_HOME);
     bd_plat_set_now(clock, true);

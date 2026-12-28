@@ -160,22 +160,18 @@ int bd_month_total(const bd_save_t *s, int year, int month) {
     return n;
 }
 
-int bd_month_best(const bd_save_t *s, int year, int month) {
-    const int32_t first = bd_day_from_date(year, month, 1);
-    int best = 0;
-    for (int i = 0, run = 0; i < bd_days_in_month(year, month); i++) {
-        run = bd_is_read(s, first + i) ? run + 1 : 0;
-        if (run > best) best = run;
-    }
-    return best;
+// Week 0 holds the first day, a Thursday. A week runs from Monday and belongs to the month of its Thursday.
+int bd_week_of(int32_t day) { return (int)(day - BD_FIRST_DAY + 3) / 7; }
+
+int32_t bd_week_monday(int week) { return BD_FIRST_DAY - 3 + week * 7; }
+
+int bd_week_total(const bd_save_t *s, int week) {
+    int n = 0;
+    for (int i = 0; i < 7; i++) n += bd_is_read(s, bd_week_monday(week) + i);
+    return n;
 }
 
-int bd_month_stage(int ticks, int days) {
-    static const uint8_t NEED[] = { 1, 4, 8, 13, 20 };        // the first step on the first day
-    int stage = 0;
-    while (stage < 5 && ticks >= NEED[stage]) stage++;
-    return ticks >= days ? 6 : stage;
-}
+int bd_week_stage(int ticks) { return ticks > 6 ? 6 : ticks > 5 ? 5 : ticks; }
 
 int bd_streak(const bd_save_t *s, int32_t today) {
     int32_t day = bd_is_read(s, today) ? today : today - 1;
