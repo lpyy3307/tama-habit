@@ -7,17 +7,59 @@
 
 enum { LO = 24, HI = 96, FLOOR = 100 };
 
+static bool s_seen[3][256];            // which pictures were on screen
+
 static void check(const bd_pet_t *p) {
     assert(p->x >= LO && p->x <= HI && p->y <= FLOOR && p->y >= FLOOR - 8);
     assert(p->draw_x >= LO - 3 && p->draw_x <= HI + 3);
     assert(p->draw_y <= FLOOR + 1 && p->draw_y >= FLOOR - 40);
-    assert(p->form == BD_EGG ? p->pose == BD_POSE_IDLE || p->pose == BD_POSE_BLINK || p->pose == BD_POSE_HAPPY
-                             : p->pose < BD_POSE_COUNT);
+    if (p->form == BD_EGG) assert(p->pic <= BD_EGG_HAPPY && !p->left);
+    else {
+        assert(p->pic < bd_pics[p->form - 1]);
+        s_seen[p->form - 1][p->pic] = true;
+    }
     for (int i = 0; i < BD_PROPS; i++) {
         const bd_prop_t *o = &p->prop[i];
         assert(o->kind < BD_PROP_COUNT);
         if (o->kind) assert(o->x > -110 && o->x < 230 && o->y >= 5 && o->y < FLOOR);
         if (p->form == BD_EGG) assert(o->kind != BD_PROP_SNACK && o->kind != BD_PROP_BALL && o->kind != BD_PROP_BRUSH);
+    }
+}
+
+// A walk of whole steps: the monster moves only when a new picture appears, by the dots of that picture,
+// and it stops with both feet down.
+static void test_walk(bd_form_t form) {
+    bd_pet_t p;
+    bd_pet_init(&p, form, LO, HI, FLOOR, 5);
+    for (int n = 0; n < 400; n++) {
+        bd_pet_start(&p, BD_ACT_WALK);
+        const int from = p.x, dir = p.to_x < p.x ? -1 : 1, way = (p.to_x - p.x) * dir, step = form == BD_BABY ? 9 : 8;
+        assert(way > 0 && way % step == 0);
+        for (int pic = -1; p.act == BD_ACT_WALK; ) {
+            const int x = p.x, t = p.clip == BD_CLIP_WALK ? p.clip_t : 0;
+            bd_pet_tick(&p);
+            check(&p);
+            const int gone = (p.x - x) * dir;
+            assert(p.left == (dir < 0));
+            if (p.clip != BD_CLIP_WALK) assert(gone == 0);
+            else if (p.pic == pic) assert(gone == 0);
+            else assert(gone == bd_clip_at(form - 1, BD_CLIP_WALK, t)->go);
+            pic = p.pic;
+        }
+        assert((p.x - from) * dir == way);
+    }
+}
+
+// Every movement keeps time, and one that repeats starts over.
+static void test_clips(void) {
+    for (int f = 0; f < 3; f++) for (int c = 0; c < BD_CLIP_COUNT; c++) {
+        const bd_clip_t *k = &bd_clips[f][c];
+        int t = 0;
+        for (int i = 0; i < k->steps; i++) {
+            assert(k->step[i].pic < bd_pics[f] && k->step[i].ticks);
+            for (int j = 0; j < k->step[i].ticks; j++) assert(bd_clip_at(f, (bd_clip_id_t)c, t++) == &k->step[i]);
+        }
+        assert(t == k->ticks && bd_clip_at(f, (bd_clip_id_t)c, t) == &k->step[k->loop ? 0 : k->steps - 1]);
     }
 }
 
@@ -99,6 +141,8 @@ static unsigned test_games(bd_form_t form, bd_room_t room) {
 }
 
 int main(void) {
+    test_clips();
+    for (int form = BD_BABY; form <= BD_SUPER; form++) test_walk((bd_form_t)form);
     for (int form = BD_EGG; form <= BD_SUPER; form++) {
         unsigned all = 0;
         for (int room = 0; room < BD_ROOM_COUNT; room++) {
@@ -109,6 +153,12 @@ int main(void) {
         if (form != BD_EGG) for (int a = BD_ACT_FIRST_GAME; a < BD_ACT_COUNT; a++) assert(all & 1u << a);
         else assert(all == (1u << BD_ACT_POKE | 1u << BD_ACT_PAT | 1u << BD_ACT_TUCK));
     }
+    int missing = 0;
+    for (int f = 0; f < 3; f++) for (int i = 0; i < bd_pics[f]; i++) {       // no picture is stored for nothing
+        if (!s_seen[f][i]) fprintf(stderr, "size %d never shows picture %d\n", f, i);
+        missing += !s_seen[f][i];
+    }
+    assert(!missing);
     puts("bd_pet: PASS");
     return 0;
 }

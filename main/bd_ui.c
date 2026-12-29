@@ -106,6 +106,7 @@ static uint32_t    s_tick;             // ticks since the current screen appeare
 // Widgets of the current screen; all are cleared by screen_begin().
 static struct {
     lv_obj_t *pal;
+    lv_obj_t *front;                   // its arms with something in their hands, over the clothes
     lv_obj_t *wear[BD_SLOTS];          // what it has on
     lv_obj_t *prop[BD_PROPS];          // what the monster plays with
     int pal_bottom;                    // screen row under its feet
@@ -486,36 +487,64 @@ static lv_obj_t *screen_begin(bd_screen_t id, uint32_t color) {
 
 // ---------------------------------------------------------------------------------- monster
 
-static const lv_image_dsc_t *sprite(look_t k, bd_pose_t pose) {
-    const bd_art_t *a = ART[k.species];
-    if (k.form != BD_EGG) return a->form[k.form - 1][pose];
-    return k.day == 0 ? a->egg : k.day == 1 ? a->egg_cracked
-         : a->egg_peek[pose == BD_POSE_HAPPY ? 2 : pose == BD_POSE_BLINK ? 1 : 0];
+// Only one monster is on screen, so its picture is unpacked into one buffer, and a second one takes
+// the arms with what they hold, which go over the clothes.
+typedef struct { lv_image_dsc_t img; const bd_pic_t *pic; bool left; _Alignas(4) uint8_t dots[BD_ART_BYTES]; } shown_t;
+static shown_t s_body, s_front;
+
+static void show_pic(lv_obj_t *obj, shown_t *s, const bd_pack_t *pack, const bd_pic_t *pic, bool left, int x, int bottom) {
+    if (s->pic != pic || s->left != left || lv_image_get_src(obj) != &s->img) {
+        bd_art_unpack(pack, pic, left, s->dots);
+        s->pic = pic;
+        s->left = left;
+        s->img = (lv_image_dsc_t){
+            .header = { .magic = LV_IMAGE_HEADER_MAGIC, .cf = LV_COLOR_FORMAT_RGB565A8, .w = pic->w, .h = pic->h, .stride = pic->w * 2u },
+            .data_size = pic->w * pic->h * 3u, .data = s->dots,
+        };
+        lv_image_set_src(obj, &s->img);
+        lv_obj_invalidate(obj);
+    }
+    const int side = left ? BD_ART_CENTRE - pic->x - pic->w : pic->x - BD_ART_CENTRE;
+    lv_obj_set_pos(obj, x + side, bottom - pic->y - pic->h);
 }
 
-// Sprites are cropped, so every pose is lined up by its bottom centre. The clothes follow the
-// head, the eyes and the throat, wherever this pose has them.
-static void pal_at(look_t k, bd_pose_t pose, int x, int bottom) {
-    const lv_image_dsc_t *src = sprite(k, pose);
-    if (lv_image_get_src(w.pal) != src) lv_image_set_src(w.pal, src);
-    lv_obj_set_pos(w.pal, x - (int)src->header.w / 2, bottom - (int)src->header.h);
+// The first picture of a movement, or the one it shows after `t` ticks.
+static const bd_step_t *step_of(look_t k, bd_clip_id_t clip, int t) {
+    static const bd_step_t EGG[] = { { .pic = BD_EGG_OPEN }, { .pic = BD_EGG_BLINK }, { .pic = BD_EGG_HAPPY } };
+    if (k.form == BD_EGG) return &EGG[clip == BD_CLIP_JOY ? 2 : t % 68 < 4 && t ? 1 : 0];
+    return bd_clip_at(k.form - 1, clip, t);
+}
+
+// Pictures are cropped, so all are lined up by the middle of their canvas and the floor. The clothes
+// follow the head, the eyes and the throat, wherever this picture has them.
+static void pal_at(look_t k, int pic, bool left, int x, int bottom) {
+    const bd_art_t *a = ART[k.species];
+    const bd_drawing_t *key = k.form == BD_EGG ? NULL : &a->form[k.form - 1][pic];
+    show_pic(w.pal, &s_body, &a->pack, key ? &key->body : &a->egg[k.day < 2 ? k.day : 2 + pic], left, x, bottom);
     for (int slot = 0; slot < BD_SLOTS; slot++) {
         if (!w.wear[slot]) continue;
         const bd_wear_t *t = &bd_wear_art[bd_worn(&s_save, slot)];
-        const bd_pin_t pin = k.form == BD_EGG ? BD_EGG_PIN : ART[k.species]->pin[k.form - 1][pose][slot];
-        lv_obj_set_pos(w.wear[slot], x + pin.x + t->x, bottom + pin.y + t->y);
+        const bd_pin_t pin = key ? bd_pins[k.form - 1][pic][slot] : BD_EGG_PIN;
+        int y = pin.y + t->y;
+        if (key && key->front.w && y > -(int)t->img->header.h) y = -(int)t->img->header.h;                  // a long tie ends behind the book, not in the floor
+        lv_obj_set_pos(w.wear[slot], x + (left ? -pin.x : pin.x) + t->x, bottom + y);
     }
+    if (!w.front) return;
+    if (key && key->front.w) {
+        show_pic(w.front, &s_front, &a->pack, &key->front, left, x, bottom);
+        lv_obj_remove_flag(w.front, LV_OBJ_FLAG_HIDDEN);
+    } else lv_obj_add_flag(w.front, LV_OBJ_FLAG_HIDDEN);
 }
 
-static void pal_place(look_t k, bd_pose_t pose, int dx, int dy) {
-    pal_at(k, pose, BD_W / 2 + dx, w.pal_bottom + dy);
+static void pal_place(look_t k, const bd_step_t *step, int dx, int dy) {
+    pal_at(k, step->pic, false, BD_W / 2 + dx, w.pal_bottom + dy - step->hop);
 }
 
 static void pal_add(int bottom, look_t k) {
     s_look = k;
     w.pal_bottom = bottom;
-    w.pal = image(s_scr, sprite(k, BD_POSE_IDLE), 0, 0);
-    pal_place(k, BD_POSE_IDLE, 0, 0);
+    w.pal = lv_image_create(s_scr);
+    pal_place(k, step_of(k, BD_CLIP_IDLE, 0), 0, 0);
 }
 
 // Puts on what was chosen in the collection. An egg has no face or neck, only room for a hat.
@@ -524,26 +553,17 @@ static void pal_dress(void) {
         const int item = bd_worn(&s_save, slot);
         if (item >= 0) w.wear[slot] = image(s_scr, bd_wear_art[item].img, 0, 0);
     }
-    pal_place(s_look, BD_POSE_IDLE, 0, 0);
+    pal_place(s_look, step_of(s_look, BD_CLIP_IDLE, 0), 0, 0);
 }
 
 static void pal_happy(int ticks) { s_happy_until = s_tick + (uint32_t)ticks; }
 
 static void pal_tick(void) {
-    if (!w.pal || s_id == BD_SCR_HOME || s_tick % 2) return;  // 10 steps a second is plenty
+    if (!w.pal || s_id == BD_SCR_HOME) return;
     const bool happy = s_tick < s_happy_until, egg = s_look.form == BD_EGG;
-    bd_pose_t pose = s_tick / 8 % 2 ? BD_POSE_IDLE2 : BD_POSE_IDLE;
-    int dx = 0, dy = 0;
-    if (happy) {
-        static const int8_t HOP[] = { 0, -3, -5, -6, -5, -3, 0, 0 };
-        dy = egg ? 0 : HOP[(s_tick / 2) % 8];                 // an egg only rocks
-        pose = (s_tick / 2) % 8 < 6 ? BD_POSE_HAPPY : BD_POSE_IDLE2;
-        if (egg) dx = (s_tick / 2) % 2 ? 2 : -2;
-    } else {
-        if (s_tick % 68 < 4) pose = BD_POSE_BLINK;
-        if (egg && s_tick % 80 < 12) dx = (s_tick / 2) % 2 ? 1 : -1;            // the egg wobbles
-    }
-    pal_place(s_look, pose, dx, dy);
+    int dx = 0;
+    if (egg && (happy || s_tick % 80 < 12)) dx = (s_tick / 2 % 2 ? 1 : -1) * (happy ? 2 : 1);           // an egg only rocks
+    pal_place(s_look, step_of(s_look, happy ? BD_CLIP_JOY : BD_CLIP_IDLE, (int)s_tick), dx, 0);
 }
 
 static void confetti_add(void) {
@@ -677,7 +697,7 @@ static void pet_draw(void) {
         &bd_img_heart, &bd_img_tub, &bd_img_bubble, &bd_img_pop, &bd_img_brush, &bd_img_pot,
         &bd_img_spoon, &bd_img_steam, &bd_img_quilt,
     };
-    pal_at(s_look, s_pet.pose, s_pet.draw_x, s_pet.draw_y);
+    pal_at(s_look, s_pet.pic, s_pet.left, s_pet.draw_x, s_pet.draw_y);
     for (int i = 0; i < BD_PROPS; i++) {
         const bd_prop_t o = s_pet.prop[i];
         const lv_image_dsc_t *img = IMAGES[o.kind];
@@ -768,11 +788,14 @@ static void show_home(void) {
     w.room = image(s_scr, room_art(s_room), 0, ROOM_Y);
     pal_add(STAGE_FLOOR, look_of(pal));
     pal_dress();
+    w.front = lv_image_create(s_scr);
     for (int i = 0; i < BD_PROPS; i++) {
         w.prop[i] = lv_image_create(s_scr);
         lv_obj_add_flag(w.prop[i], LV_OBJ_FLAG_HIDDEN);
     }
-    const int half = (int)sprite(s_look, BD_POSE_IDLE)->header.w / 2 - 1;     // may just touch the edge
+    // Its widest side while it stands still may just touch the edge, whichever way it looks.
+    const int right = s_body.pic->x + s_body.pic->w - BD_ART_CENTRE, wide = BD_ART_CENTRE - s_body.pic->x;
+    const int half = (right > wide ? right : wide) - 1;
     bd_pet_init(&s_pet, pal.form, half, BD_W - half, STAGE_FLOOR, lv_tick_get() ^ (uint32_t)now);
     bd_pet_enter(&s_pet, s_room);
     s_pet.sleepy = hour < 6 || hour >= 20;
@@ -847,8 +870,9 @@ static void slide_tick(void) {
     const int gone = SLIDE_TICKS - --s_slide, x = gone * BD_W / SLIDE_TICKS;
     lv_obj_set_x(w.room, -x);
     lv_obj_set_x(w.next_room, BD_W - x);
-    pal_at(s_look, s_look.form == BD_EGG ? BD_POSE_IDLE : gone / 2 % 2 ? BD_POSE_WALK_R1 : BD_POSE_WALK_R2,
-           s_slide_from + (s_pet.x - s_slide_from) * gone / SLIDE_TICKS, s_pet.y - (s_look.form == BD_EGG ? 0 : gone / 2 % 2));
+    const int to = s_slide_from + (s_pet.x - s_slide_from) * gone / SLIDE_TICKS;
+    const bd_step_t *step = step_of(s_look, BD_CLIP_WALK, s_look.form == BD_EGG ? 0 : gone);
+    pal_at(s_look, step->pic, false, to, s_pet.y - step->hop);
     if (s_slide) return;
     lv_obj_delete(w.room);
     w.room = w.next_room;
@@ -1157,7 +1181,7 @@ static void evolve_tick(void) {
         // White silhouettes of the old and new shape alternate faster and faster.
         const uint32_t period = s_tick < 24 ? 8 : s_tick < 40 ? 4 : 2;
         const bool next = (s_tick / period) % 2;
-        pal_place(next ? now : s_look, BD_POSE_IDLE, s_tick % 2 ? 1 : -1, 0);
+        pal_place(next ? now : s_look, step_of(next ? now : s_look, BD_CLIP_IDLE, 0), s_tick % 2 ? 1 : -1, 0);
         lv_obj_set_style_image_recolor(w.pal, lv_color_hex(0xFFF8E7), 0);
         lv_obj_set_style_image_recolor_opa(w.pal, s_tick < 8 ? 0 : LV_OPA_COVER, 0);
         return;

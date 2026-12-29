@@ -93,7 +93,9 @@ tools/make_site.sh                             # puts the website together in do
 - `main/bd_ui.*` screens, drawn on 120 x 160 dots; `main/bd_pixels.*` makes each dot 2 x 2 pixels
 - `main/bd_own.*` names typed on the website; `site/names.js` puts them into the app file, `sim/names_test.mjs` checks it
 - `main/bd_net.*`, `main/bd_portal.*` Wi-Fi clock and phone set-up; `main/bd_backup.*` the QR record
-- `tools/art/` draws every monster, room and thing in code and generates `main/assets/`
+- `tools/art/` draws every monster, room and thing in code and generates `main/assets/`: `body.mjs` is the body all pets
+  share, `moves.mjs` holds every movement, and `main/bd_art.*` unpacks one picture at a time
+- [`tools/art/MOTION.md`](tools/art/MOTION.md) is the standard for pets and movements. Read it before you draw or change one
 - `site/` the website; the donation settings are in `site/config.js`
 
 ## Licences

@@ -2,18 +2,18 @@
 import fs from 'fs';
 import path from 'path';
 import { Px, any, both, ell, not, png, poly, ramp, rect, stroke } from './pixel.mjs';
-import { eggs, GROUND, speciesIds, sprites } from './monsters.mjs';
+import { eggs, GROUND, speciesIds } from './monsters.mjs';
+import { moves, still } from './moves.mjs';
 import { room } from './rooms.mjs';
 import { props, signs, wear } from './things.mjs';
 
 const out = process.argv[2] ?? '../../site/art';
 fs.mkdirSync(out, { recursive: true });
 const save = (name, p, zoom = 1, bg = null) => fs.writeFileSync(path.join(out, `${name}.png`), png(p, zoom, bg));
-const art = Object.fromEntries(speciesIds.map((id) => [id, sprites(id)]));
+const happy = (id, form) => still(id, form, 'jump', 4);
 
 // A monster standing with its feet at (x, y), dressed the way the app does it.
-const stand = (p, id, pose, x, y, things = []) => {
-  const s = art[id][pose];
+const stand = (p, s, x, y, things = []) => {
   p.draw(s.px, x - 36, y - GROUND);
   for (const n of things) { const w = wear[n], pin = s.pins[n < 8 ? 0 : n < 16 ? 1 : 2]; p.draw(w.px, x + pin[0] + w.x, y + pin[1] + w.y); }
   return p;
@@ -31,22 +31,23 @@ function house(f) {
   p.part(rect(0, 53, W, 6, 1), WOOD, { shade: 2 });
   // attic window with a lookout
   p.part(ell(133.5, 35, 14), WALL, { shade: 2 }); p.fill(ell(133.5, 35, 11), INK); p.fill(ell(133.5, 35, 10), 0x2f4a78);
-  const peek = art.cat[f ? '1_blink' : '1_idle'].px, hole = ell(133.5, 35, 10);
-  peek.each((x, y) => { const c = peek.get(x, y), a = x + 98, b = y - 11; if (c != null && hole(a, b)) p.set(a, b, c); });
+  const peek = still('cat', 0, 'idle', f === 3 ? 1 : 0).px, hole = ell(133.5, 35, 10);
+  peek.each((x, y) => { const c = peek.get(x, y), a = x + 98, b = y - 10; if (c != null && hole(a, b)) p.set(a, b, c); });
   const rooms = [['bed', 'day'], ['living', 'day'], ['kitchen', 'day'], ['bath', 'day']].map(([id, t]) => room(id, t));
   // who is at home
-  stand(rooms[0], 'hamster', '2_sleep', 60, 74); rooms[0].draw(props.quilt, 29, 57); rooms[0].draw(props.zzz, f ? 84 : 82, f ? 14 : 17);
-  stand(rooms[1], 'dragon', '3_idle', 58, 82); rooms[1].draw(props.book, 46, 64 + f); rooms[1].draw(f ? props.fly1 : props.fly2, 88, f ? 32 : 35);
-  stand(rooms[2], 'fox', f ? '3_chew' : '3_eat', 38, 82, [6]); rooms[2].draw(props.pot, 66, 60); rooms[2].draw(props.steam, f ? 76 : 78, f ? 42 : 45); rooms[2].draw(props.steam, f ? 88 : 86, f ? 45 : 42);
-  stand(rooms[3], 'axolotl', f ? '2_happy' : '2_idle', 58, 72); rooms[3].draw(props.tub, 25, 58);
-  rooms[3].draw(props.bubble, 16, f ? 38 : 44); rooms[3].draw(props.bubble, 92, f ? 30 : 34);
+  const odd = f % 2;
+  stand(rooms[0], still('hamster', 1, 'sleep', f), 60, 70); rooms[0].draw(props.quilt, 29, 57); rooms[0].draw(props.zzz, odd ? 84 : 82, 17 - f);
+  stand(rooms[1], still('dragon', 2, 'read', f >> 1), 58, 82); rooms[1].draw(odd ? props.fly1 : props.fly2, 88, [32, 34, 35, 33][f]);
+  stand(rooms[2], still('fox', 2, 'stir', f), 84, 80, [6]); rooms[2].draw(props.pot, 59, 58); rooms[2].draw(props.steam, 62, 43 - f); rooms[2].draw(props.steam, 74, 40 + (f + 2) % 4);
+  stand(rooms[3], still('axolotl', 1, 'bath', f), 58, 72); rooms[3].draw(props.tub, 25, 58);
+  rooms[3].draw(props.bubble, 16, 44 - f * 2); rooms[3].draw(props.bubble, 92, 36 - f * 2);
   rooms.forEach((r, i) => { const x = RX[i % 2], y = RY[i >> 1]; p.fill(rect(x - 2, y - 2, 124, 94), INK); p.draw(r, x, y); });
   p.fill(rect(9, H - 3, W - 18, 3), WALL.d);
   return p;
 }
-const two = [0, 1].map(house), both2 = new Px(W * 2, H);
-two.forEach((h, i) => both2.draw(h, i * W, 0));
-save('house', both2);
+const shows = [0, 1, 2, 3].map(house), four = new Px(W * 4, H);
+shows.forEach((h, i) => four.draw(h, i * W, 0));
+save('house', four);
 
 // ---- garden
 const cloud = new Px(58, 22); cloud.fill(any(ell(14, 14, 11, 7), ell(28, 10, 12, 9), ell(43, 14, 12, 7), rect(6, 14, 46, 7, 3)), 0xffffff); cloud.fill(both((x, y) => cloud.get(x, y) != null, (x, y) => y > 17), 0xd6efff);
@@ -56,8 +57,10 @@ save('grass', grass);
 
 // ---- the growth of one monster, and all eight as egg and grown-up, on equal canvases
 const strip = (list) => { const p = new Px(72 * list.length, 72); list.forEach((q, i) => p.draw(q, i * 72, 0)); return p; };
-save('grow', strip([eggs('fox').e0_idle, art.fox['1_happy'].px, art.fox['2_happy'].px, art.fox['3_happy'].px]));
-for (const id of speciesIds) save(id, strip([eggs(id).e0_idle, eggs(id).e2_idle, art[id]['1_happy'].px, art[id]['3_happy'].px]));
+save('grow', strip([eggs('fox').e0_idle, happy('fox', 0).px, happy('fox', 1).px, happy('fox', 2).px]));
+for (const id of speciesIds) save(id, strip([eggs(id).e0_idle, eggs(id).e2_idle, happy(id, 0).px, happy(id, 2).px]));
+
+save('walk', strip(moves(2).walk.steps.map((_, i) => still('cat', 2, 'walk', i).px)));       // eight pictures, two dots each
 
 // ---- the habit loop: habits to pick, arrows around, and what happens at the three stops
 const C = { gold: ramp('#ffc93c', '#7a4a08'), coral: ramp('#f58a6b', '#7a2418'), green: ramp('#5cc46a', '#14502c'), blue: ramp('#6ab7ee', '#1c4a78'), white: ramp('#ffffff', '#4a5a7a'), wood: ramp('#c9824a', '#4a2412'), violet: ramp('#8f7ce6', '#33246e'), hair: ramp('#5a3a28', '#24140c'), skin: ramp('#ffd2a8', '#7a4a34') };
@@ -86,9 +89,9 @@ const scene = (draw) => { const p = new Px(72, 72); draw(p); return p; };
 save('cue', scene((p) => { p.part(rect(4, 62, 64, 5, 1), C.wood, { shade: 1 }); p.part(rect(17, 6, 38, 56, 5), C.white, { shade: 4 }); p.fill(rect(21, 11, 30, 34, 2), INK); const r = room('living', 'day'); for (let y = 0; y < 32; y++) for (let x = 0; x < 28; x++) p.set(22 + x, 12 + y, r.get(4 + x, 8 + y)); p.part(any(both(ell(35.5, 33, 7, 10), (x, y) => y < 34), ell(35.5, 33, 7, 8)), ramp('#ffd0b4', '#7a2f1c'), { shade: 1 }); p.fill(both(ell(35.5, 33, 6, 7), (x, y) => y > 33 + Math.abs((x - 29) % 4 - 2)), 0xf57a32); for (const x of [25, 36, 47]) p.part(ell(x, 53, 3.2), x === 47 ? C.gold : C.blue, { shade: 1 }); for (const [x, y] of [[8, 14], [4, 28], [60, 14], [63, 28]]) p.fill(x < 36 ? stroke([[x, y], [x + 4, y + (y < 20 ? 3 : 0)]], 0.9) : stroke([[x, y + (y < 20 ? 3 : 0)], [x + 4, y]], 0.9), 0xe89a22); }));
 save('reward', scene((p) => { p.draw(signs.tick48, 12, 14); for (const [q, x, y] of [[signs.star, 4, 8], [signs.star, 58, 6], [signs.star, 60, 48], [signs.star, 6, 52], [props.heart, 30, 2], [props.heart, 56, 26]]) p.draw(q, x, y); }));
 // the donation picture: a snack for the monsters
-const snack = new Px(150, 74); stand(snack, 'panda', '3_happy', 34, 72); stand(snack, 'hamster', '3_happy', 116, 72); snack.draw(props.pot, 56, 46); snack.draw(props.heart, 58, 16); snack.draw(props.heart, 82, 24); snack.draw(props.steam, 66, 34); snack.draw(props.steam, 78, 32); save('snack', snack);
+const snack = new Px(150, 74); stand(snack, happy('panda', 2), 34, 72); stand(snack, happy('hamster', 2), 116, 72); snack.draw(props.pot, 56, 46); snack.draw(props.heart, 58, 16); snack.draw(props.heart, 82, 24); snack.draw(props.steam, 66, 34); snack.draw(props.steam, 78, 32); save('snack', snack);
 // small things for the promises and the three installation steps
-save('calm', scene((p) => { stand(p, 'cat', '2_sleep', 36, 70); p.draw(props.zzz, 54, 12); }));
+save('calm', scene((p) => { stand(p, still('cat', 1, 'sleep'), 36, 70); p.draw(props.zzz, 54, 12); }));
 
 const plug = new Px(100, 50);
 plug.part(rect(44, 6, 48, 32, 2), C.blue, { shade: 2 }); plug.fill(rect(47, 9, 42, 26), 0xe6fbf4); plug.part(rect(38, 38, 60, 6, 1), C.white, { shade: 1 });
@@ -101,6 +104,6 @@ save('tick', signs.tick19); save('present', signs.gift); save('lock', signs.lock
 save('icon', (() => { const e = eggs('fox').e2_idle.crop(), s = Math.max(e.w, e.h), p = new Px(s, s); return p.draw(e, (s - e.w) >> 1, s - e.h); })(), 4);
 const card = new Px(400, 210).fill(() => true, 0x7fd0f0); card.fill((x, y) => y > 186, 0x4fae5c).fill((x, y) => y > 192, 0x3f9a50);
 card.draw(cloud, 12, 14).draw(cloud, 330, 30);
-stand(card, 'panda', '3_wave', 34, 192); stand(card, 'bunny', '3_happy', 366, 192, [2]);
-const small = two[0]; for (let y = 0; y < 202; y++) for (let x = 0; x < W; x++) { const c = small.get(x, y); if (c != null) card.set(x + 66, y + 8, c); }
+stand(card, still('panda', 2, 'wave', 3), 34, 192); stand(card, happy('bunny', 2), 366, 192, [2]);
+const small = shows[0]; for (let y = 0; y < 202; y++) for (let x = 0; x < W; x++) { const c = small.get(x, y); if (c != null) card.set(x + 66, y + 8, c); }
 save('card', card, 3);

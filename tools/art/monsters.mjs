@@ -1,29 +1,14 @@
-// The eight monsters. Each is built from outlined parts around one skeleton, so that every
-// species has the same eyes, the same poses and the same places for hats, glasses and scarves.
+// The eight monsters: their colours, faces, ears, tails, eggs and portraits. body.mjs builds the bodies,
+// moves.mjs holds every movement, and MOTION.md explains the rules.
 import { Px, any, both, ell, flip, hex, mix, not, poly, ramp, rect, stroke } from './pixel.mjs';
 
 export const speciesIds = ['hamster', 'cat', 'bunny', 'dragon', 'otter', 'fox', 'panda', 'axolotl'];
-// Same order as bd_pose_t.
-export const poseIds = ['idle', 'idle2', 'blink', 'happy', 'walk_r1', 'walk_r2', 'walk_l1', 'walk_l2', 'eat', 'chew', 'wave', 'sleep', 'oops'];
 export const CANVAS = 72, GROUND = 69;                      // GROUND: the row below the feet
 const CX = 35.5, FEET = GROUND - 1;
 
-const POSE = {
-  idle: {}, idle2: { down: 1 }, blink: { eye: 'shut' }, happy: { eye: 'joy', mouth: 'open', arm: 'up', down: -1, ear: -1 },
-  walk_r1: { dir: 1, step: 1 }, walk_r2: { dir: 1, step: 2, down: 1 },
-  eat: { mouth: 'wide', arm: 'mouth' }, chew: { eye: 'joy', mouth: 'chew', arm: 'mouth', down: 1 },
-  wave: { mouth: 'open', arm: 'wave' }, sleep: { eye: 'sleep', mouth: 'small', down: 2, ear: 1 },
-  oops: { eye: 'ouch', mouth: 'o', arm: 'up', down: 2, ear: 1 },
-};
-// Skeleton of baby, big and super: head, body and feet.
-const SHAPE = [
-  { rx: 13.6, ry: 10.6, head: 18.5, bx: 7.5, by: 5.5, body: 6.5, foot: 4.5, fr: 3 },
-  { rx: 14.6, ry: 11.6, head: 26, bx: 9.6, by: 8.5, body: 10.5, foot: 5.5, fr: 3.6 },
-  { rx: 15.6, ry: 12.4, head: 29.5, bx: 10.6, by: 10, body: 12, foot: 6.5, fr: 4 },
-];
 const K = 0x2a1c3a, WHITE = 0xffffff, PINK = 0xff8fa3;
 
-const LOOK = {
+export const LOOK = {
   hamster: { fur: ramp('#f2a65a', '#5b3420', '#ffcf94', '#cf7d3e'), pale: ramp('#fff1d6', '#5b3420', '#ffffff', '#ecd0a8'), iris: '#8a4b2a', accent: ramp('#ffffff', '#8a7a9a', '#ffffff', '#d8dcf2') },
   cat: { fur: ramp('#7468d4', '#272058', '#a39bf2', '#5246a6'), pale: ramp('#e2dcff', '#272058', '#ffffff', '#bdb2ee'), iris: '#ffc93c', accent: ramp('#ffc93c', '#7a4a12', '#fff0a0', '#e89a22') },
   bunny: { fur: ramp('#fff3ea', '#7a4a5a', '#ffffff', '#ecc9cd'), pale: ramp('#ffffff', '#7a4a5a', '#ffffff', '#f3dde0'), iris: '#d0486a', accent: ramp('#e8a03a', '#6a3a12', '#ffd070', '#b8701e') },
@@ -51,79 +36,11 @@ const MOUTHS = {
   o: ['..KK..', '.KMMK.', '..KK..'],
 };
 
-// Draws one pose. Returns the picture and where a hat, glasses and a scarf go.
-function paint(id, form, pose) {
-  if (pose.startsWith('walk_l')) {                          // the same step, seen from the other side
-    const r = paint(id, form, pose.replace('_l', '_r'));
-    return { px: r.px.mirror(), pins: r.pins.map(([x, y]) => [-x, y]) };
-  }
-  const q = { down: 0, ear: 0, dir: 0, eye: 'open', mouth: 'smile', arm: 'down', step: 0, ...POSE[pose] };
-  const s = SHAPE[form], look = LOOK[id], p = new Px(CANVAS, CANVAS);
-  const by = FEET - s.body + Math.max(0, q.down - 1), hx = CX + q.dir, hy = FEET - s.head + q.down;
-  const u = s.rx / 15, side = q.dir ? -1 : 1;               // the tail trails behind a walk
-  const g = {
-    p, id, form, look, q, side, s, bodyY: by, faceX: hx + q.dir * 2,
-    h: (dx, dy) => [hx + dx * u, hy + dy * u], u,
-    b: (dx, dy) => [CX + dx, by + dy],
-    // a left and a right copy of a mask given for the left side
-    pair: (m, r, o) => { p.part(m, r, o); p.part(flip(m, hx), r, o); },
-  };
-  const art = SPECIES[id];
-  art.back?.(g);
-  // feet: one is lifted in a walk
-  const limb = art.limb?.(look) ?? look.fur;
-  for (const [i, sx] of [[1, -1], [2, 1]]) {
-    const lift = q.step === i ? 2 : 0, fwd = q.step === i ? 2 : q.step ? -1 : 0;
-    p.part(ell(CX + sx * s.foot + fwd, FEET - 3 - lift, s.fr, 2.1), limb, { shade: 1, light: false });
-  }
-  p.part(ell(CX, by, s.bx, s.by), look.fur, { shade: 3 });
-  const belly = ell(CX + q.dir, by + 1.5, s.bx * 0.62, s.by * 0.72);
-  p.fill(belly, (x, y) => (belly(x, y + 2) ? look.pale.b : look.pale.d));
-  art.front?.(g);
-  art.ears?.(g);
-  p.part(ell(hx, hy, s.rx, s.ry), look.fur, { shade: 3 });
-  art.face?.(g);
-  face(g, hx, hy);
-  art.top?.(g);
-  for (const sx of [-1, 1]) arm(g, sx, limb);
-  // nothing sinks into the floor: what a crouch pushes down is cut off with a clean edge
-  for (let x = 0; x < CANVAS; x++) for (let y = GROUND; y < CANVAS; y++) {
-    const o = p.get(x, y);
-    if (o != null) { p.set(x, y, null); if (y === GROUND) p.set(x, y - 1, look.fur.o); }
-  }
-  return { px: p, pins: [[Math.round(hx - CX), Math.round(hy - s.ry) - GROUND], [Math.round(g.faceX - CX), Math.round(hy - 0.5) + 1 - GROUND], [Math.round(hx - CX), Math.round(hy + s.ry) - 1 - GROUND]] };
-}
-
-// An arm is one smooth stub that flows out of the body: body colour, wide at the shoulder, no line
-// where it leaves the body and only a soft shadow where it lies on it. No elbow, no wrist.
-const ARM = [
-  { S: [5.8, -6], down: [7.6, -4], up: [9.8, -7.8], mouth: [3.8, -6], side: [6.6, -4.6], w: 1.9, w2: 1.4 },
-  { S: [7, -11.8], down: [9.8, -7.8], up: [12.4, -14.8], mouth: [4.6, -12], side: [8.4, -9.4], w: 2.8, w2: 1.9 },
-  { S: [7.8, -13.8], down: [11, -9], up: [13.8, -17.4], mouth: [5.2, -14.2], side: [9.2, -11], w: 3.2, w2: 2.2 },
-];
 // Palms: a soft patch at the tip, between the arm colour and the pad colour. The axolotl has smooth
 // hands without pads, so it has none.
-const PALM = { hamster: ['#ffd9cf', 0.75], cat: ['#ffc4dc', 0.5], bunny: ['#ff9fb4', 0.5], dragon: ['#fff1c4', 0.6], otter: ['#f8e3c6', 0.42], fox: ['#ffe6c8', 0.55], panda: ['#ffb3bd', 0.36] };
-function arm({ p, q, form, look, id }, sx, r) {
-  const a = ARM[form], s = SHAPE[form], kind = q.arm === 'wave' ? (sx > 0 ? 'up' : 'down') : q.arm, dy = kind === 'down' ? Math.max(0, q.down - 1) : q.down;
-  const swing = kind === 'down' && q.step ? ((q.step === 1) === (sx > 0) ? 1 : -1) : 0;
-  const P = ([x, y], k = 0) => [CX + sx * x + k, FEET + y + dy], S = P(kind === 'mouth' ? a.side : a.S), T = P(a[kind], swing);
-  const c = look.dark ? r : look.fur, m = stroke([S, T], a.w, a.w2);
-  const body = ell(CX, FEET - s.body + Math.max(0, q.down - 1), s.bx, s.by), head = ell(CX + q.dir, FEET - s.head + q.down, s.rx + 1, s.ry + 1);
-  const near = ell(S[0], S[1], a.w + (kind === 'mouth' ? 0.4 : 1.2)), soft = mix(c.d, c.o, kind === 'mouth' ? 0.55 : 0.25), edge = (x, y) => !m(x, y) && (m(x - 1, y) || m(x + 1, y) || m(x, y - 1) || m(x, y + 1));
-  const tip = ell(T[0], T[1], a.w2 + 1.1);
-  // the chin stays in front of a resting arm
-  const free = (x, y) => kind !== 'down' && tip(x, y) || !head(x, y);
-  p.fill((x, y) => edge(x, y) && free(x, y) && (!body(x, y) || !near(x, y)), (x, y) => (body(x, y) ? soft : c.o));
-  p.fill((x, y) => m(x, y) && free(x, y), (x, y) => (!m(x, y + 1) && !near(x, y) ? c.d : c.b));
-  if (!PALM[id]) return;
-  // open and round when the arm is up, a smaller patch when it hangs or rests on the chest
-  const L = Math.hypot(T[0] - S[0], T[1] - S[1]), back = kind === 'up' ? 0 : 0.3, open = kind === 'up';
-  const C = [T[0] - (T[0] - S[0]) / L * back, T[1] - (T[1] - S[1]) / L * back];
-  p.fill(both(ell(C[0], C[1], a.w2 * (open ? 0.86 : 0.7)), (x, y) => m(x, y) && free(x, y)), mix(c.b, PALM[id][0], PALM[id][1]));
-}
+export const PALM = { hamster: ['#ffd9cf', 0.75], cat: ['#ffc4dc', 0.5], bunny: ['#ff9fb4', 0.5], dragon: ['#fff1c4', 0.6], otter: ['#f8e3c6', 0.42], fox: ['#ffe6c8', 0.55], panda: ['#ffb3bd', 0.36] };
 
-function face({ p, look, q, faceX }, hx, hy) {
+export function face({ p, look, q, faceX }, hx, hy) {
   const y = Math.round(hy - 0.5) - 1, x = Math.round(faceX - 0.5);  // x: left of the middle line
   const pal = { K, W: WHITE, I: look.iris, M: 0x8a2440, T: 0xff7a8a };
   const eye = EYES[q.eye];
@@ -141,7 +58,7 @@ const muzzle = (g, dy, rx, ry) => { const m = both(ell(g.faceX, g.h(0, dy)[1], r
 const at = (g, pts) => pts.map(([x, y]) => g.h(x, y));
 const star = (p, x, y, c, big) => { x = Math.round(x); y = Math.round(y); p.put(big ? ['..S..', '.SSS.', 'SSWSS', '.SSS.', 'S...S'] : ['.S.', 'SWS', '.S.'], { S: c, W: 0xffffff }, x - (big ? 2 : 1), y - (big ? 2 : 1)); };
 
-const SPECIES = {
+export const SPECIES = {
   hamster: {
     back(g) {
       const { p, b, side, look, form, s } = g;
@@ -345,8 +262,6 @@ export function eggs(id) {
   return { e0_idle: plain, e1_idle: cracked, e2_idle: peek('open'), e2_blink: peek('shut'), e2_happy: peek('joy') };
 }
 export const EGG_PIN = [0, -34];
-
-export const sprites = (id) => Object.fromEntries([1, 2, 3].flatMap((form) => poseIds.map((pose) => [`${form}_${pose}`, paint(id, form - 1, pose)])));
 
 // Portraits for the collection: the same head, drawn small.
 export function minis(id) {

@@ -16,8 +16,9 @@ dir=$(mktemp -d /tmp/tama-habit.XXXXXX); trap 'rm -rf -- "$dir"' EXIT
 t() { local name=$1; shift; "${CC:-cc}" -std=c11 -Wall -Wextra -Werror "tests/$name.c" "$@" -o "$dir/$name"; "$dir/$name"; }
 b=components/bsp
 python3 tools/lang/words.py --check
+command -v node > /dev/null && node tools/art/check.mjs
 t test_bd_core -Imain main/bd_core.c main/bd_backup.c main/bd_own.c main/bd_lang.c main/assets/bd_words.c
-t test_bd_pet -Imain main/bd_pet.c
+t test_bd_pet -Imain main/bd_pet.c main/bd_art.c main/assets/bd_moves.c
 t test_bd_games -Imain main/bd_games.c main/bd_core.c
 t test_bd_pixels -Imain main/bd_pixels.c
 t test_bd_portal -Imain main/bd_portal.c main/bd_core.c

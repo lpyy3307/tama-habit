@@ -5,7 +5,7 @@ LVGL_DIR ?= ../managed_components/lvgl__lvgl
 EMCC     ?= emcc
 OUT      := ../build/sim
 
-APP  := ../main/bd_core.c ../main/bd_backup.c ../main/bd_habit.c ../main/bd_lang.c ../main/bd_own.c ../main/bd_ui.c ../main/bd_pet.c ../main/bd_games.c ../main/bd_pixels.c ../main/bd_synth.c $(wildcard ../main/assets/*.c) \
+APP  := ../main/bd_core.c ../main/bd_backup.c ../main/bd_habit.c ../main/bd_lang.c ../main/bd_own.c ../main/bd_ui.c ../main/bd_pet.c ../main/bd_art.c ../main/bd_games.c ../main/bd_pixels.c ../main/bd_synth.c $(wildcard ../main/assets/*.c) \
         sim_main.c
 LV   := $(shell find $(LVGL_DIR)/src -name '*.c' 2>/dev/null)
 # Mirrors the LVGL options in sdkconfig.defaults.

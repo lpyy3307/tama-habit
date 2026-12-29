@@ -2,19 +2,14 @@
 // games a key press starts. Pure C without LVGL; bd_ui.c draws the result after every tick.
 #pragma once
 
+#include "bd_art.h"
 #include "bd_core.h"
 
 #define BD_PET_TICK_MS 50
 #define BD_PROPS       4
 
-// Same order as poseIds in tools/art/monsters.mjs. An egg only knows IDLE, BLINK and
-// HAPPY.
-typedef enum {
-    BD_POSE_IDLE = 0, BD_POSE_IDLE2, BD_POSE_BLINK, BD_POSE_HAPPY,
-    BD_POSE_WALK_R1, BD_POSE_WALK_R2, BD_POSE_WALK_L1, BD_POSE_WALK_L2,
-    BD_POSE_EAT, BD_POSE_CHEW, BD_POSE_WAVE, BD_POSE_SLEEP, BD_POSE_OOPS,
-    BD_POSE_COUNT,
-} bd_pose_t;
+// The pictures of an egg that peeks. Everybody else plays the movements of assets/bd_moves.h.
+enum { BD_EGG_OPEN = 0, BD_EGG_BLINK, BD_EGG_HAPPY };
 
 typedef enum { BD_ROOM_LIVING = 0, BD_ROOM_KITCHEN, BD_ROOM_BATH, BD_ROOM_BED, BD_ROOM_COUNT } bd_room_t;
 
@@ -48,7 +43,8 @@ typedef enum {
 
 typedef struct {
     // Result of the last tick
-    bd_pose_t pose;
+    uint8_t   pic;                     // picture of its size, or BD_EGG_*
+    bool      left;                    // looks left: the picture is mirrored
     int       draw_x, draw_y;          // under the feet, including hops and shakes
     bd_prop_t prop[BD_PROPS];
     bool      talk;                    // set for one tick: say the line that fits `act`
@@ -58,6 +54,8 @@ typedef struct {
     int       t, length;               // ticks into the activity, and when it ends
     int       x, y;                    // where it stands
     int       to_x, to_y;
+    bd_clip_id_t clip;                 // the movement, and for how many ticks
+    int       clip_t;
     int       lo, hi, floor;           // stage: range of x, and the lowest row for the feet
     bd_form_t form;
     bd_room_t room;                    // decides what it does and plays

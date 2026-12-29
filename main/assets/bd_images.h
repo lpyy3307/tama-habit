@@ -3,16 +3,13 @@
 
 #include "lvgl.h"
 
-// One monster. Forms are baby, big, super; poses are in the order of bd_pose_t (an egg that
-// peeks has three). Align sprites by their bottom centre: the margins are cropped.
-#define BD_ART_POSES 13
-typedef struct { int8_t x, y; } bd_pin_t;            // dots from the bottom centre
+#include "bd_art.h"
+
 typedef struct {
-    const lv_image_dsc_t *egg, *egg_cracked, *egg_peek[3];    // open, blink, happy
-    const lv_image_dsc_t *form[3][BD_ART_POSES];
-    const lv_image_dsc_t *snack, *bitten;
-    const lv_image_dsc_t *mini[4], *marble;            // egg, baby, big, super
-    bd_pin_t pin[3][BD_ART_POSES][3];                  // where a hat, glasses and a scarf go
+    bd_pack_t pack;
+    bd_pic_t egg[5];                                          // whole, cracked, and peeking: open, blink, happy
+    const bd_drawing_t *form[3];                                  // baby, big, super: bd_pics[] pictures each
+    const lv_image_dsc_t *snack, *bitten, *mini[4], *marble;  // mini: egg, baby, big, super
 } bd_art_t;
 
 // Something to wear, in the order of BD_ITEMS; x and y lead from the pin to its top left corner.
@@ -50,6 +47,8 @@ extern const lv_image_dsc_t bd_img_zzz;
 extern const lv_image_dsc_t bd_img_fly1;
 extern const lv_image_dsc_t bd_img_fly2;
 extern const lv_image_dsc_t bd_img_book;
+extern const lv_image_dsc_t bd_img_reader;
+extern const lv_image_dsc_t bd_img_ladle;
 extern const lv_image_dsc_t bd_img_heart;
 extern const lv_image_dsc_t bd_img_tub;
 extern const lv_image_dsc_t bd_img_bubble;
